@@ -17,6 +17,11 @@
 - Moedas e conquistas não mudam com o nível: escolher a Tranquila não é castigo.
 - Cada nível tem metas próprias em `src/config/balanceamento.ts` (`NIVEIS`) e relatório próprio.
 
+## Imagem corrompida num celular real
+- Uma captura mostrou linhas e chuvisco no topo da tela de jogo, com o resto certo: é a placa de vídeo do aparelho falhando ao redesenhar aquela faixa. O defeito não foi reproduzido aqui.
+- O jogo animava cada flor da fila e cada porta em separado, criando dezenas de camadas gráficas por jogada. Agora deslizam as duas fileiras inteiras, e portas e flores embarcadas são pintadas junto com a van.
+- Na mesma fase, com as mesmas cinco jogadas: de 149 para 40 camadas criadas, e pico de 34 para 15.
+
 ## Regras
 - Com a fila parada e todas as vagas ocupadas, a flor da frente nunca tem van; por isso "vagas cheias" equivale à primeira derrota do pedido.
 - A vaga extra só é oferecida quando realmente tira da derrota (não ajuda se só restarem vans trancadas).

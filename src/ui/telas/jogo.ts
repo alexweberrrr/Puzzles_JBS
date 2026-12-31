@@ -38,7 +38,11 @@ export function telaJogo(app: App, arg?: unknown): Tela {
   const etiqueta = h('span', { class: 'etiqueta' });
   const brotos = h('span', { class: 'brotos' });
   const saldo = h('span', { class: 'moedas' });
-  const trilhos = h('div', { class: 'fila-flores' });
+  // Duas fileiras fixas: na animação desliza a fileira inteira, não cada flor.
+  // Dezenas de camadas gráficas nascendo e sumindo a cada embarque corromperam
+  // a imagem num celular real.
+  const fileiras: HTMLElement[] = [h('div', { class: 'fileira' }), h('div', { class: 'fileira' })];
+  const trilhos = h('div', { class: 'fila-flores' }, fileiras);
   const resto = h('span', { class: 'fila-resto' });
   const fila = h('button', { type: 'button', class: 'fila', onclick: () => verFila() }, trilhos, resto);
   const vagas = h('div', { class: 'vagas' });
@@ -159,7 +163,6 @@ export function telaJogo(app: App, arg?: unknown): Tela {
     const f = x.fase;
     const total = f.fila.length - pos;
     const limite = Math.min(FILA_GRANDE + FILA_PEQUENA, f.visiveis || Infinity, total);
-    trilhos.classList.toggle('suave', suave);
     for (const [i, e] of floresEl) if (i < pos || i >= pos + limite) { e.remove(); floresEl.delete(i); }
     for (let k = 0; k < limite; k++) {
       const i = pos + k;
@@ -167,12 +170,19 @@ export function telaJogo(app: App, arg?: unknown): Tela {
       if (!e) {
         e = h('span', { class: 'fila-flor', 'data-cor': f.fila[i], html: florSvg(f.fila[i]!) });
         floresEl.set(i, e);
-        trilhos.append(e);
       }
+      const fileira = fileiras[k < FILA_GRANDE ? 0 : 1]!;
+      if (e.parentNode !== fileira) fileira.append(e);
       const l = lugarNaFila(k);
       e.style.transform = `translate(${l.x}px, ${l.y}px) translate(-50%, -50%) scale(${l.t / 40})`;
       e.classList.toggle('primeira', k === 0);
     }
+    fileiras.forEach((f, r) => {
+      f.getAnimations().forEach((a) => a.cancel());
+      if (!suave) return;
+      const k = r * FILA_GRANDE + 1;
+      f.animate([{ transform: `translateX(${lugarNaFila(k + 1).x - lugarNaFila(k).x}px)` }, { transform: 'none' }], { duration: 110 });
+    });
     const escondidas = total - limite;
     resto.textContent = escondidas > 0 ? `+${escondidas}` : '';
     resto.classList.toggle('neblina', f.visiveis > 0 && escondidas > 0);
