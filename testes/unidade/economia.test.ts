@@ -156,6 +156,16 @@ describe('ajudas', () => {
 });
 
 describe('prêmios diários e relógio', () => {
+  it('relógio que esteve adiantado não bloqueia os prêmios para sempre nem paga de novo hoje', () => {
+    const p = { ...progressoNovo('a'), ultimoPresente: '2031-05-01', ultimoDesafio: '2026-03-09' };
+    const q = A.acertarRelogio(p, '2026-03-10');
+    expect(A.presenteDisponivel(q, '2026-03-10')).toBe(false);
+    expect(A.presenteDisponivel(q, '2026-03-11')).toBe(true);
+    expect(q.ultimoDesafio).toBe('2026-03-09');
+    // Fuso: um dia à frente é normal e não muda nada.
+    const v = { ...p, ultimoPresente: '2026-03-11' };
+    expect(A.acertarRelogio(v, '2026-03-10')).toBe(v);
+  });
   it('presente uma vez por dia e nunca ao voltar o relógio', () => {
     const p = certo(A.receberPresente(progressoNovo('a'), '2030-05-10'));
     expect(p.moedas).toBe(115);

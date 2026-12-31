@@ -214,6 +214,18 @@ export const presenteDisponivel = (p: Progresso, hoje: string): boolean => hoje 
 export const desafioDisponivel = (p: Progresso, hoje: string): boolean => hoje > p.ultimoDesafio;
 export const zenLiberado = (p: Progresso): boolean => p.fase >= FASE_LIBERA_ZEN;
 
+/**
+ * Se o relógio esteve adiantado e um prêmio foi recebido "no futuro", a data
+ * guardada volta para hoje. Sem isso, os prêmios sumiriam até aquele dia
+ * chegar. Hoje segue sem prêmio; um dia de folga cobre viagens de fuso.
+ */
+export function acertarRelogio(p: Progresso, hoje: string): Progresso {
+  const limite = new Date(Date.parse(`${hoje}T00:00:00Z`) + 86_400_000).toISOString().slice(0, 10);
+  const certo = (d: string): string => (d > limite ? hoje : d);
+  const [presente, desafio] = [certo(p.ultimoPresente), certo(p.ultimoDesafio)];
+  return presente === p.ultimoPresente && desafio === p.ultimoDesafio ? p : { ...p, ultimoPresente: presente, ultimoDesafio: desafio };
+}
+
 export function receberPresente(p: Progresso, hoje: string): Resposta {
   if (!presenteDisponivel(p, hoje)) return nao('indisponivel');
   return ok({ ...ganhar(p, ECONOMIA.ganho.presenteDiario), ultimoPresente: hoje });

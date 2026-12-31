@@ -42,6 +42,8 @@ export class Cofre {
   private gravando: Promise<void> | null = null;
   private espelhoOk = true;
   private perfil: Perfil;
+  /** Outra aba assumiu o jogo: esta não grava mais nada. */
+  parado = false;
   aoAvisar: (a: Aviso) => void = () => {};
 
   constructor(perfil: Perfil) {
@@ -70,11 +72,14 @@ export class Cofre {
     const m = maisRecente(copias);
     // Mesmo ilegíveis, cópias antigas nunca têm a ordem reaproveitada.
     this.ordem = Math.max(0, ...copias.map((c) => (typeof (c as { ordem?: number } | null)?.ordem === 'number' ? (c as { ordem: number }).ordem : 0)));
+    // Se o espelho não era a cópia boa, refaz todas a partir dela.
+    if (m && maisRecente([copias[0]])?.ordem !== m.ordem) this.salvar(m.p);
     return m?.p ?? null;
   }
 
   /** Grava já no espelho e agenda o IndexedDB. Chamadas seguidas gravam só a mais nova. */
   salvar(p: Progresso): void {
+    if (this.parado) return;
     this.ordem++;
     try {
       localStorage.setItem(`jbs:${this.perfil}`, JSON.stringify(embalar(p, this.ordem)));
@@ -123,6 +128,7 @@ export class Cofre {
     while (this.gravando) await this.gravando;
   }
 
+  /** Usado nos testes de recuperação. */
   async apagar(): Promise<void> {
     await this.terminar();
     try { localStorage.removeItem(`jbs:${this.perfil}`); } catch { /* sem localStorage */ }

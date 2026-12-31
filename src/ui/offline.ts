@@ -26,7 +26,9 @@ export function ligarOffline(app: App): void {
     r.addEventListener('updatefound', () => {
       const novo = r.installing;
       novo?.addEventListener('statechange', () => {
-        if (novo.state === 'installed' && navigator.serviceWorker.controller) oferecer(novo);
+        if (novo.state !== 'installed') return;
+        if (navigator.serviceWorker.controller) oferecer(novo);
+        else app.avisar('Pronto: agora o jogo abre sem internet.', 'certo', 2600, true);
       });
     });
   }).catch(() => { /* sem service worker, o jogo só precisa de internet para abrir */ });

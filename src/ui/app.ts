@@ -58,9 +58,15 @@ export class App implements Contexto {
       if (e.key === 'Escape' && (j ? j.fechavel : this.nome !== 'inicio' && this.nome !== 'abertura')) this.voltar();
       if (e.key === 'Tab' && j) this.prenderFoco(e, j.fundo);
     });
-    cofre.aoAvisar = (a) => this.avisar(a === 'sem-espaco'
-      ? 'O aparelho está sem espaço. Libere um pouco para não perder o progresso.'
-      : 'Este navegador não está deixando salvar. Copie seu progresso em Ajustes.', 'cadeado', 6000);
+    let avisouEm = -Infinity;
+    cofre.aoAvisar = (a) => {
+      // No máximo um por minuto, e por cima de qualquer outro aviso.
+      if (performance.now() - avisouEm < 60_000) return;
+      avisouEm = performance.now();
+      setTimeout(() => this.avisar(a === 'sem-espaco'
+        ? 'O aparelho está sem espaço. Libere um pouco para não perder o progresso.'
+        : 'Este navegador não está deixando salvar. Copie seu progresso em Ajustes.', 'cadeado', 6000), 60);
+    };
   }
 
   p = (): Progresso => this.progresso;

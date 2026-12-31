@@ -29,7 +29,9 @@ export function mostrarVitoria(app: App, x: Partida, op: { continuar(): void; in
     jornada ? h('p', { class: 'nota' }, flor.rara ? `Flor rara no jardim: ${NOMES_RARAS[flor.tipo]}.` : `Nova flor no jardim: ${TINTAS[flor.tipo]!.flor}.`) : null,
     soma > 0 && !op.ensaio ? h('ul', { class: 'premios' },
       linha(x.ritmo === 'chefe' && jornada ? 'Fase especial' : x.modo === 'desafio' ? 'Prêmio do dia' : 'Fase', premio.base), linha('Sem ajuda', premio.semAjuda), linha('Sequência', premio.sequencia),
-      ...conquistas.map((c) => linha(`Conquista: ${c.nome}`, c.premio)),
+      ...(conquistas.length > 2
+        ? [linha(`${conquistas.length} conquistas`, soma - premio.total)]
+        : conquistas.map((c) => linha(`Conquista: ${c.nome}`, c.premio))),
       h('li', { class: 'total' }, h('span', null, 'Total'), preco(soma))) : null,
     h('div', { class: 'coluna' },
       temBilhete ? botao(app, 'Abrir bilhete', () => abrirEnvelope(app, () => mostrarVitoria(app, x, { ...op, quieto: true })), { classe: 'carta', icone: 'carta' }) : null,

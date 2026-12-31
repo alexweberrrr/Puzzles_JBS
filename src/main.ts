@@ -3,10 +3,11 @@ import { Som } from './audio/som';
 import { BILHETES } from './conteudo/bilhetes';
 import { Cofre, pedirPersistencia } from './dados/cofre';
 import { progressoNovo } from './dados/progresso';
-import { BILHETES_TOTAL } from './economia/acoes';
+import { BILHETES_TOTAL, acertarRelogio } from './economia/acoes';
 import { App } from './ui/app';
 import { instalarFlores } from './ui/arte/flores';
 import { h } from './ui/h';
+import { hoje } from './ui/hoje';
 import { Oficina } from './ui/oficina';
 import { perfilAtual, trocarPerfil } from './ui/perfil';
 import { ligarOffline } from './ui/offline';
@@ -47,9 +48,11 @@ function novoId(): string {
 async function iniciar(): Promise<void> {
   const perfil = perfilAtual();
   const cofre = new Cofre(perfil);
+  // Antes de ler: a outra aba para de gravar primeiro.
+  vigiarAbas(cofre);
   const salvo = await cofre.carregar();
-  const progresso = salvo ?? progressoNovo(novoId());
-  if (!salvo) cofre.salvar(progresso);
+  const progresso = acertarRelogio(salvo ?? progressoNovo(novoId()), hoje());
+  if (progresso !== salvo) cofre.salvar(progresso);
   instalarFlores(progresso.usando.flores);
   const som = new Som();
   som.ligado = progresso.config.som;
@@ -68,6 +71,8 @@ async function iniciar(): Promise<void> {
     if (document.hidden) som.dormir();
     else {
       som.acordar();
+      const certo = acertarRelogio(app.p(), hoje());
+      if (certo !== app.p()) app.aplicar(certo);
       // O dia pode ter virado com o app aberto.
       if (app.nome === 'inicio' && !app.temJanela) app.ir('inicio');
     }
@@ -75,7 +80,6 @@ async function iniciar(): Promise<void> {
   window.addEventListener('jbs-perfil', () => { void cofre.terminar().then(() => location.reload()); });
   app.ir(progresso.visto.includes('abertura') ? 'inicio' : 'abertura');
   void pedirPersistencia();
-  vigiarAbas();
   ligarOffline(app);
 }
 iniciar().catch(falhaGeral);
