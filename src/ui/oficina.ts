@@ -2,7 +2,7 @@
 import { ECONOMIA } from '../config/balanceamento';
 import type { Chances } from '../gerador/avaliacao';
 import { gerarFase, type FaseGerada, type PedidoFase } from '../gerador/gerar';
-import { resolver, type RespostaBusca } from '../gerador/solucionador';
+import { resolver, seguirSolucao, type RespostaBusca } from '../gerador/solucionador';
 import type { Tarefa } from '../gerador/trabalhador';
 import type { Estado, Fase } from '../motor/tipos';
 import { pausa } from './h';
@@ -86,7 +86,9 @@ export class Oficina {
     return p.evitar?.includes(g.assinatura) ? this.gerar(p) : g;
   }
 
-  async dica(fase: Fase, estado: Estado): Promise<RespostaBusca> {
+  async dica(fase: Fase, estado: Estado, solucao: readonly number[]): Promise<RespostaBusca> {
+    const j = seguirSolucao(fase, estado, solucao);
+    if (j) return { tipo: 'solucao', jogadas: j };
     try {
       return await this.pedir<RespostaBusca>({ tipo: 'resolver', fase, estado, limite: ECONOMIA.buscaDica });
     } catch {

@@ -1,11 +1,11 @@
 # Relatório de fases: dificuldade normal
 
-Gerado por `npm run fases -- 420 normal` · gerador v2 · 500 candidatas por fase, no máximo.
+Gerado por `npm run fases -- 420 normal` · gerador v3 · 500 candidatas por fase, no máximo.
 
 - Fases geradas: **2160**
 - Com solução reproduzida no motor real, sem ajuda: **2160** (100,0%)
 - Repetidas: **0**
-- Tempo de geração (Intel(R) Xeon(R) Processor @ 2.30GHz, 4 em paralelo): média 119 ms, 95% até 444 ms, máximo 1709 ms
+- Tempo de geração (Intel(R) Xeon(R) Processor @ 2.30GHz, 4 em paralelo): média 109 ms, 95% até 415 ms, máximo 1542 ms
 
 As chances são exatas: o gerador percorre todas as situações alcançáveis da fase e calcula a probabilidade de vitória de cada robô, o que equivale a infinitas partidas.
 

@@ -4,6 +4,7 @@ import * as A from '../../economia/acoes';
 import type { Modo, Partida } from '../../dados/progresso';
 import { bloqueios, caminhoDaVan, capacidade, faltamParaAbrir, podeSair } from '../../motor/motor';
 import { NUMERO_DESAFIO, sementeDesafio, sementeImpossivel, sementeJornada, sementeZen } from '../../gerador/gerar';
+import { voltasAteSaida } from '../../gerador/solucionador';
 import type { Evento } from '../../motor/tipos';
 import { ICONES } from '../arte/icones';
 import { TINTAS, nomeFlores } from '../arte/cores';
@@ -68,6 +69,10 @@ export function telaJogo(app: App, arg?: unknown): Tela {
   async function preparar(): Promise<void> {
     // Vitória já paga numa sessão anterior: segue para a próxima.
     if (partida()?.situacao === 'vitoria') ctx.aplicar(A.encerrarVitoria(ctx.p(), modo));
+    if (modo === 'impossivel') {
+      const q = A.renovarImpossivel(ctx.p());
+      if (q !== ctx.p()) ctx.aplicar(q);
+    }
     if (partida()) return montar();
     const p = ctx.p();
     const numero = modo === 'jornada' ? p.fase : modo === 'desafio' ? NUMERO_DESAFIO : modo === 'impossivel' ? p.nivelImpossivel : Math.max(4, p.fase - 1);
@@ -485,7 +490,7 @@ export function telaJogo(app: App, arg?: unknown): Tela {
     if (ctx.p().moedas < A.custo(modo, 'dica')) return void usar({ ok: false, falha: 'moedas' }, () => {});
     procurando = true;
     desenharAjudas(x);
-    const r = await app.oficina.dica(x.fase, x.estado);
+    const r = await app.oficina.dica(x.fase, x.estado, x.solucao);
     procurando = false;
     if (!viva) return;
     const agora = partida();
@@ -500,9 +505,11 @@ export function telaJogo(app: App, arg?: unknown): Tela {
       return;
     }
     desenharAjudas(agora);
-    if (r.tipo === 'sem-solucao') {
+    const voltas = voltasAteSaida(x.fase, x.historico, x.solucao);
+    if (r.tipo === 'sem-solucao' || voltas) {
       const c = A.custo(modo, 'desfazer');
-      app.perguntar('Daqui não dá mais', 'Nenhuma saída leva à vitória a partir deste ponto. Vale voltar uma ou mais jogadas. A dica não foi cobrada.', [
+      const volte = voltas ? `Voltando ${voltas === 1 ? 'uma jogada' : `${voltas} jogadas`}, dá para vencer com certeza.` : 'Vale voltar uma ou mais jogadas.';
+      app.perguntar(r.tipo === 'sem-solucao' ? 'Daqui não dá mais' : 'Não achei saída daqui', `${volte} A dica não foi cobrada.`, [
         ...(x.historico.length ? [{ rotulo: c ? `Desfazer por ${c} moedas` : 'Desfazer', tipo: 'principal', acao: () => void desfazer() }] : []),
         { rotulo: 'Continuar assim' },
       ]);

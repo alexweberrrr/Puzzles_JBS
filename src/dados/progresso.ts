@@ -27,6 +27,8 @@ export interface Partida {
   data: string | null;
   fase: Fase;
   assinatura: string;
+  /** Só nos gigantes: a solução provada, para a dica. */
+  solucao: number[];
   /** Medidas de dificuldade, exibidas só na tela de teste. */
   medidas: Record<string, number>;
   ritmo: string;
@@ -202,6 +204,7 @@ function partidaValida(bruta: unknown, modo: Modo): Partida | null {
     data: dia(x.data) || null,
     fase: f,
     assinatura: texto(x.assinatura, ''),
+    solucao: Array.isArray(x.solucao) && x.solucao.every((v) => Number.isInteger(v) && v >= 0 && v < f.vans.length) ? (x.solucao as number[]) : [],
     medidas: ehObjeto(x.medidas) ? (x.medidas as Record<string, number>) : {},
     ritmo: texto(x.ritmo, 'normal'),
     mecanicas: textos(x.mecanicas),

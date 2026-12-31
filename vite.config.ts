@@ -32,5 +32,6 @@ export default defineConfig({
   worker: { format: 'es' },
   build: { target: 'es2020', assetsInlineLimit: 0, modulePreload: { polyfill: false } },
   plugins: [serviceWorker()],
-  test: { include: ['testes/unidade/**/*.test.ts'] },
+  // Gerar dezenas de fases passa dos 5 s padrão quando o servidor do GitHub está lento.
+  test: { include: ['testes/unidade/**/*.test.ts'], testTimeout: 60_000 },
 });

@@ -59,10 +59,10 @@ if (process.env.PARTE !== undefined) {
   });
   const texto = ['# Relatório dos pátios gigantes', '', `Gerado por \`npm run gigantes -- ${POR_FAIXA}\` · gerador v${VERSAO_GERADOR} · ${GIGANTES.candidatas} candidatas por pátio, no máximo.`, '',
     `- Pátios gerados: **${L.length}**`, `- Com solução reproduzida no motor real, sem ajuda: **${L.length - invalidas}**`, `- Repetidos: **${repetidas}**`, '',
-    `As chances são **estimadas** por partidas simuladas em cada pátio (100 do guloso, ${PARTIDAS} do cuidadoso), com sorteios diferentes dos usados na geração. O mapa completo não cabe neste tamanho.`, '',
-    '| Pátio | Amostra | Lado | Vans | Aleatório | Guloso | Cuidadoso (menor a maior) | Dica acha saída no começo | Geração, média / máx (ms) |', '|---|---|---|---|---|---|---|---|---|', ...linhas, ''].join('\n');
+    `As chances são **estimadas** por partidas simuladas em cada pátio (100 do guloso, ${PARTIDAS} do cuidadoso), com sorteios diferentes dos usados na geração. O mapa completo não cabe neste tamanho. A busca cega não conhece a resposta; no jogo, a dica parte da solução provada e só usa essa busca quando a partida saiu do caminho.`, '',
+    '| Pátio | Amostra | Lado | Vans | Aleatório | Guloso | Cuidadoso (menor a maior) | Busca cega acha saída no começo | Geração, média / máx (ms) |', '|---|---|---|---|---|---|---|---|---|', ...linhas, ''].join('\n');
   writeFileSync('RELATORIO_GIGANTES.md', texto);
   console.log(texto);
-  console.log(`dica: ${Math.round(media(L.map((l) => l.dicaMs)))} ms em média, máximo ${Math.round(Math.max(...L.map((l) => l.dicaMs)))}`);
+  console.log(`busca cega: ${Math.round(media(L.map((l) => l.dicaMs)))} ms em média, máximo ${Math.round(Math.max(...L.map((l) => l.dicaMs)))}`);
   if (invalidas || repetidas) process.exitCode = 1;
 }

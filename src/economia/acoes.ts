@@ -3,10 +3,11 @@
  * devolvem outro. Prêmio, moedas e fim de partida mudam juntos, então um único
  * salvamento nunca deixa algo pela metade.
  */
-import { ECONOMIA, FASES_POR_BILHETE, FASE_LIBERA_IMPOSSIVEL, FASE_LIBERA_ZEN, type Dificuldade } from '../config/balanceamento';
+import { ECONOMIA, FASES_POR_BILHETE, FASE_LIBERA_IMPOSSIVEL, FASE_LIBERA_ZEN, VERSAO_GERADOR, type Dificuldade } from '../config/balanceamento';
 import type { Modo, Partida, Premio, Progresso, TipoItem } from '../dados/progresso';
 import type { Chances } from '../gerador/avaliacao';
 import type { FaseGerada } from '../gerador/gerar';
+import { LIMITE_EXATO } from '../gerador/grande';
 import { ehChefe } from '../gerador/perfil';
 import type { Evento, Recusa } from '../motor/tipos';
 import { abrirVagaExtra, estadoInicial, jogadasValidas, jogar } from '../motor/motor';
@@ -31,7 +32,7 @@ const gastar = (p: Progresso, n: number): Progresso => comStats({ ...p, moedas: 
 
 /** No zen as ajudas são livres; nos outros modos, custam moedas. */
 export const custo = (modo: Modo, qual: keyof typeof ECONOMIA.custo): number => 
-  (modo === 'zen' ? 0 : qual === 'desfazer' && (modo === 'desafio' || modo === 'impossivel') ? ECONOMIA.desfazerGigante : ECONOMIA.custo[qual]);
+  (modo === 'zen' ? 0 : qual === 'desfazer' && modo === 'desafio' ? ECONOMIA.desfazerDesafio : ECONOMIA.custo[qual]);
 
 // ---------------------------------------------------------------- partidas
 
@@ -41,6 +42,7 @@ export function comecarPartida(p: Progresso, modo: Modo, g: FaseGerada<Chances>,
     variante: modo === 'jornada' ? p.variante : modo === 'zen' ? p.zenIndice : modo === 'impossivel' ? p.varianteImpossivel : 0,
     fase: g.fase,
     assinatura: g.assinatura,
+    solucao: g.fase.vans.length > LIMITE_EXATO ? g.solucao : [],
     medidas: { ...g.metricas },
     ritmo: g.perfil.ritmo,
     mecanicas: g.perfil.mecanicas,
@@ -211,6 +213,12 @@ export function continuarDesafio(p: Progresso): Resposta {
 /** Sai da tela de vitória. O prêmio já foi pago quando a fase terminou. */
 export function encerrarVitoria(p: Progresso, modo: Modo): Progresso {
   return p.partidas[modo]?.situacao === 'vitoria' ? comPartida(p, modo, null) : p;
+}
+
+/** Pátio do Impossível de uma versão anterior, ainda sem nenhuma jogada: dá lugar ao da versão atual. */
+export function renovarImpossivel(p: Progresso): Progresso {
+  const x = p.partidas.impossivel;
+  return intocada(x) && x.fase.versao < VERSAO_GERADOR ? comPartida(p, 'impossivel', null) : p;
 }
 
 /** Fase montada em que ela ainda não mexeu nem gastou nada. */

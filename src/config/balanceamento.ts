@@ -4,7 +4,7 @@
  */
 
 /** Muda quando a mesma semente passaria a gerar outra fase. Partidas em andamento não são afetadas. */
-export const VERSAO_GERADOR = 2;
+export const VERSAO_GERADOR = 3;
 
 export type Ritmo = 'tutorial' | 'respiro' | 'normal' | 'intensa' | 'chefe';
 export type Mecanica = 'oculta' | 'trancada' | 'neblina';
@@ -150,21 +150,33 @@ export const GIGANTES = {
   lado: { desafio: [25, 35], impossivel: [15, 35] } as Record<Gigante, [number, number]>,
   subida: 2,
   /** Vans pelo lado do pátio: [lado, vans], com valores intermediários proporcionais. */
-  vans: [[15, 46], [20, 76], [25, 96], [35, 124]] as [number, number][],
-  vagas: 5,
-  cores: { desafio: [5, 6], impossivel: [6, 8] } as Record<Gigante, [number, number]>,
+  vans: {
+    desafio: [[15, 46], [20, 76], [25, 96], [35, 124]],
+    impossivel: [[15, 56], [20, 82], [25, 100], [35, 124]],
+  } as Record<Gigante, [number, number][]>,
+  vagas: { desafio: 5, impossivel: 4 } as Record<Gigante, number>,
+  /** Até este lado, alguns pátios do Impossível têm só 3 vagas. */
+  tresVagasAte: 20,
+  chanceTresVagas: 0.4,
+  cores: { desafio: [5, 6], impossivel: [7, 8] } as Record<Gigante, [number, number]>,
   /** Faixa de vitória buscada, [mínimo, máximo]. Numa partida longa, um erro cedo ainda custa caro. */
   alvo: {
-    desafio: { guloso: 0.15, cuidadoso: [0.6, 1], emaranhado: [0.1, 0.35] },
-    impossivel: { guloso: 0.03, cuidadoso: [0.15, 0.5], emaranhado: [0.5, 1] },
-  } as Record<Gigante, { guloso: number; cuidadoso: [number, number]; /** Quanto as vans se prendem umas às outras. */ emaranhado: [number, number] }>,
+    desafio: { guloso: 0.15, cuidadoso: [0.6, 1], emaranhado: [0.1, 0.35], espera: [0.8, 1] },
+    // Quem planeja poucas jogadas à frente quase nunca vence.
+    impossivel: { guloso: 0, cuidadoso: [0, 0.09], emaranhado: [0.7, 1], espera: [0.55, 1] },
+  } as Record<Gigante, { guloso: number; cuidadoso: [number, number]; /** Quanto as vans se prendem umas às outras. */ emaranhado: [number, number]; /** Quanto as flores de uma van demoram a vir. */ espera: [number, number] }>,
   /** Novidades do Impossível: entram uma por vez a partir destes níveis. */
   estreias: { oculta: 3, trancada: 5, neblina: 8 } as Record<Mecanica, number>,
   candidatas: 14,
+  /** O Impossível só aceita pátio que derrota também esta busca, que leva 20 partidas ao mesmo tempo até o fim. */
+  feixeEstreito: 20,
+  /** Larguras tentadas pela dica quando ela já saiu do caminho provado. */
+  feixeDica: [100, 200],
+  limiteMs: 12_000,
   partidasGuloso: 30,
   partidasCuidadoso: 12,
   /** Partidas que a dica imagina antes de desistir (sem cobrar). */
-  buscaDica: 60,
+  buscaDica: 20,
 };
 
 export const GERACAO = {
@@ -193,8 +205,8 @@ export const ECONOMIA = {
     /** Fração do prêmio do desafio depois de esgotar as tentativas e continuar de graça. */
     desafioRepescagem: 0.5,
   },
-  /** Nos pátios gigantes o erro pode estar várias jogadas atrás. */
-  desfazerGigante: 10,
+  /** No desafio do dia o erro pode estar várias jogadas atrás. */
+  desfazerDesafio: 10,
   custo: { desfazer: 25, dica: 40, vagaExtra: 80, tentativas: 100 },
   /** Situações que a dica examina antes de desistir (sem cobrar). */
   buscaDica: 120_000,

@@ -1,11 +1,11 @@
 # Relatório de fases: dificuldade difícil
 
-Gerado por `npm run fases -- 420 dificil` · gerador v2 · 500 candidatas por fase, no máximo.
+Gerado por `npm run fases -- 420 dificil` · gerador v3 · 500 candidatas por fase, no máximo.
 
 - Fases geradas: **2160**
 - Com solução reproduzida no motor real, sem ajuda: **2160** (100,0%)
 - Repetidas: **0**
-- Tempo de geração (Intel(R) Xeon(R) Processor @ 2.30GHz, 4 em paralelo): média 134 ms, 95% até 483 ms, máximo 2080 ms
+- Tempo de geração (Intel(R) Xeon(R) Processor @ 2.30GHz, 4 em paralelo): média 124 ms, 95% até 454 ms, máximo 1909 ms
 
 As chances são exatas: o gerador percorre todas as situações alcançáveis da fase e calcula a probabilidade de vitória de cada robô, o que equivale a infinitas partidas.
 

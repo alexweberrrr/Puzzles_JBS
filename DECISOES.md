@@ -27,9 +27,10 @@
 - "Impossível" é só o nome: todo pátio é reproduzido até a vitória no motor real antes de ser aceito, sem ajuda.
 - A Jornada não mudou: mesmas fases, mesmos tamanhos.
 - Num celular, 35 casas dão menos de 10 px cada. Por isso o pátio gigante **rola e aproxima** dentro da própria área, exceção ao "sem rolagem na tela de jogo". De longe, tocar só aproxima, para ninguém tirar a van errada por engano.
-- O mapa completo de situações só cabe até 28 vans. Nos gigantes os robôs jogam partidas sorteadas com semente, então as taxas são **estimadas** (`npm run gigantes`, em RELATORIO_GIGANTES.md). A dica também imagina partidas; se não achar saída, não cobra.
-- O desafio mira pelo menos 60% para quem planeja, porque são cerca de 100 vans e um erro cedo custa a rodada inteira. O Impossível mira de 15% a 50%.
-- Desfazer custa 10 nos gigantes, e não 25: o erro costuma estar várias jogadas atrás.
+- O mapa completo de situações só cabe até 28 vans. Nos gigantes os robôs jogam partidas sorteadas com semente, então as taxas são **estimadas** (`npm run gigantes`, em RELATORIO_GIGANTES.md). A solução provada fica guardada com a partida: a dica segue por ela e, se a jogadora saiu do caminho, procura outra saída ou diz quantas jogadas voltar, sem cobrar.
+- O desafio mira pelo menos 60% para quem planeja, porque são cerca de 100 vans e um erro cedo custa a rodada inteira. 
+- O **Impossível** foi refeito porque a primeira versão saiu fácil: 4 vagas (às vezes 3), 7 a 8 cores, mais vans e pátio mais preso. Só entra pátio em que o robô guloso não vence, o cuidadoso vence no máximo 1 em 12 partidas da triagem e uma busca com 20 partidas simultâneas não acha a saída.
+- Desfazer custa 10 no desafio do dia, porque o erro costuma estar várias jogadas atrás. No Impossível custa os 25 normais.
 - Prêmios: 150 no desafio (era 80) e 200 por nível do Impossível. Ficar sem tentativas no Impossível dá direito a outro pátio do mesmo nível, sem perder nada.
 - A escolha de dificuldade não vale para os gigantes.
 - O histórico de uma partida gigante é gravado em forma compacta. O formato antigo continua sendo lido.

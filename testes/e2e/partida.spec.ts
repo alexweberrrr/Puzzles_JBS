@@ -250,7 +250,7 @@ for (const fase of [64, 70, 128]) {
   });
 }
 
-test('modo Impossível: 15x15, aproxima, arrasta, desfaz barato, vence e abre o nível 2', async ({ page }) => {
+test('modo Impossível: 15x15, aproxima, arrasta, desfaz, vence e abre o nível 2', async ({ page }) => {
   await abrirCom(page, { fase: 6, moedas: 100, config: RAPIDA, visto: ['abertura', 'instalar'] });
   await texto(page, /Impossível/).click();
   await prontaParaJogar(page);
@@ -288,7 +288,11 @@ test('modo Impossível: 15x15, aproxima, arrasta, desfaz barato, vence e abre o 
   await tocar(page, s[0]!, 'impossivel');
   await page.waitForTimeout(700);
   await texto(page, /^Desfazer/).click();
-  expect((await salvo(page)).moedas).toBe(90);
+  expect((await salvo(page)).moedas).toBe(75);
+  // A dica segue a solução provada.
+  await texto(page, /^Dica/).click();
+  await expect.poll(async () => (await partida(page, 'impossivel')).dica).toBe(s[0]);
+  expect((await salvo(page)).moedas).toBe(35);
   await pularQuaseTudo(page, 'impossivel', 4);
   await texto(page, /Impossível/).click();
   await prontaParaJogar(page);
