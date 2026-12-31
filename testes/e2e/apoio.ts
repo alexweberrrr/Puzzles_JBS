@@ -54,10 +54,12 @@ export const prontaParaJogar = (page: Page): Promise<void> => page.locator('.van
 /** Toca na van pela tela e espera a jogada aparecer no salvamento. */
 export async function tocar(page: Page, id: number, modo: Modo = 'jornada', perfil = 'real'): Promise<Partida> {
   const antes = (await partida(page, modo, perfil)).historico.length;
-  // Como ela faria: lê o balão, toca em "Entendi" e segue.
-  const entendi = page.locator('.balao button');
-  if (await entendi.isVisible()) await entendi.click();
-  await page.locator(`[data-van="${id}"]`).click();
+  // Como ela faria: se um balão estiver na frente (ele surge logo depois das vans), toca em "Entendi" e segue.
+  await expect(async () => {
+    const entendi = page.locator('.balao button');
+    if (await entendi.isVisible()) await entendi.click();
+    await page.locator(`[data-van="${id}"]`).click({ timeout: 1000 });
+  }).toPass({ timeout: 15_000 });
   await expect.poll(async () => { const x = await partida(page, modo, perfil); return x.historico.length > antes || x.situacao !== 'jogando'; }).toBe(true);
   return partida(page, modo, perfil);
 }
