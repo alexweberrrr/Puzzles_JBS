@@ -132,11 +132,11 @@ body > .so-leitor { position: fixed; top: 0; left: 0; }
 .broto.gasto { opacity: .55; filter: grayscale(1); } .broto.gasto .botao-flor { display: none; }
 
 .fila { position: relative; display: block; width: 100%; height: 74px; flex: none; border-radius: 12px; background: linear-gradient(var(--papel) 0 40px, var(--papel-2) 40px); border: 1.5px solid var(--madeira); border-bottom: 5px solid var(--madeira); text-align: left; }
-.fila-flores { position: absolute; inset: 0 6px 0; pointer-events: none; }
+.fila-flores { position: absolute; inset: 0 6px 0; overflow-x: clip; pointer-events: none; }
 .fila-flor { position: absolute; left: 0; top: 0; width: 40px; height: 40px; }
 .fila-flor.primeira::before { content: ''; position: absolute; inset: -3px; border-radius: 13px; background: #fff; border: 3px solid var(--folha); }
 .fila-flor .flor { position: relative; }
-.suave .fila-flor { transition: transform .11s linear; }
+.fileira { position: absolute; inset: 0; will-change: transform; }
 .fila-resto { position: absolute; right: 7px; bottom: 5px; min-width: 40px; text-align: center; font-weight: 900; font-size: 15px; color: var(--tinta-2); }
 .fila-resto.neblina { background: repeating-linear-gradient(90deg, #d8c6a6 0 7px, #cdb893 7px 14px); border-radius: 7px; padding: 0 9px; color: var(--tinta); }
 
@@ -149,10 +149,14 @@ body > .so-leitor { position: fixed; top: 0; left: 0; }
 .estacionada { position: relative; z-index: 1; width: min(100%, 62px); aspect-ratio: 100/104; margin-bottom: 1px; }
 .van-tras { display: block; width: 100%; height: 100%; overflow: visible; }
 .lugar { opacity: .34; } .lugar.cheio { opacity: 1; }
-.lugar.chegou { animation: pousar .2s var(--mola); transform-box: fill-box; transform-origin: center; }
-@keyframes pousar { from { transform: scale(1.5); } }
-.porta-e, .porta-d { transition: transform .13s ease-in-out; }
-.aberta .porta-e, .aberta .porta-d { transform: scaleX(-.24); }
+/* Portas e flores embarcadas animam por variável, e não por transform direto:
+   assim são pintadas junto com a van, sem uma camada gráfica para cada peça. */
+@property --pouso { syntax: '<number>'; inherits: false; initial-value: 1; }
+@property --porta { syntax: '<number>'; inherits: false; initial-value: 1; }
+.lugar.chegou { animation: pousar .2s var(--mola); transform: scale(var(--pouso)); transform-box: fill-box; transform-origin: center; }
+@keyframes pousar { from { --pouso: 1.5; } }
+.porta-e, .porta-d { transform: scaleX(var(--porta)); transition: --porta .13s ease-in-out; }
+.aberta .porta-e, .aberta .porta-d { --porta: -.24; }
 
 .patio-area { flex: 1; min-height: 0; display: grid; place-items: center; position: relative; }
 .patio { --c: 36px; position: relative; width: calc(var(--c) * var(--cols)); height: calc(var(--c) * var(--lins)); border-radius: 6px; outline: 5px solid var(--madeira); outline-offset: 1px; box-shadow: 0 0 0 7.5px var(--madeira-escura), 0 8px 0 6px #0002; overflow: hidden; overflow: clip; }
@@ -180,7 +184,7 @@ body > .so-leitor { position: fixed; top: 0; left: 0; }
 @keyframes surpresa { 0% { transform: scale(.78) rotate(-5deg); } }
 .canteiro { width: var(--c); height: var(--c); z-index: 1; padding: calc(var(--c) * .14); background: #7c5239; box-shadow: inset 0 0 0 2px #8fb07a, inset 0 0 0 4px #5d8a55; border-radius: 5px; }
 .voos { position: absolute; inset: 0; pointer-events: none; z-index: 8; }
-.voo { position: absolute; left: 0; top: 0; width: 40px; height: 40px; will-change: transform; }
+.voo { position: absolute; left: 0; top: 0; width: 40px; height: 40px; }
 
 .ajudas { flex: none; display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
 .ajuda { flex-direction: column; gap: 0; min-height: 58px; padding: 4px 2px 5px; font-size: 13px; border-radius: 12px; }

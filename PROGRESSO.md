@@ -12,9 +12,10 @@
 | 8. Offline (service worker, manifest, ícones) | pronto |
 | 9. Testes de ponta a ponta e três revisões | pronto |
 | 10. Publicação (Actions, Pages) | no ar desde o merge do pull request 1 |
-| 11. Escolha de dificuldade (tutorial e Ajustes) | pronto; falta o merge |
+| 11. Escolha de dificuldade (tutorial e Ajustes) | publicado |
+| 12. Menos camadas gráficas (imagem corrompida num celular) | pronto; falta o merge e confirmar no aparelho |
 
-**Próximo passo (só o dono do repositório pode):** merge do pull request da escolha de dificuldade.
+**Próximo passo (só o dono do repositório pode):** merge do pull request das camadas gráficas e teste no celular em que a imagem falhou.
 
 ## Conferido
 - Testes unitários e de ponta a ponta: `npm test` e `npm run test:e2e`.
