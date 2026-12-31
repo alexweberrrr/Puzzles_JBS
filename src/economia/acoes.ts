@@ -1,0 +1,247 @@
+/**
+ * Todas as mudanças de progresso, como funções puras: recebem o progresso e
+ * devolvem outro. Prêmio, moedas e fim de partida mudam juntos, então um único
+ * salvamento nunca deixa algo pela metade.
+ */
+import { ECONOMIA, FASES_POR_BILHETE, FASE_LIBERA_ZEN } from '../config/balanceamento';
+import type { Modo, Partida, Premio, Progresso, TipoItem } from '../dados/progresso';
+import type { FaseGerada } from '../gerador/gerar';
+import { ehChefe } from '../gerador/perfil';
+import type { Evento, Recusa } from '../motor/tipos';
+import { abrirVagaExtra, estadoInicial, jogadasValidas, jogar } from '../motor/motor';
+import { CONQUISTAS, type Conquista } from './conquistas';
+import { itemPorId } from './loja';
+
+export type Falha = 'moedas' | 'indisponivel';
+export type Resposta = { ok: true; p: Progresso } | { ok: false; falha: Falha };
+const ok = (p: Progresso): Resposta => ({ ok: true, p });
+const nao = (falha: Falha): Resposta => ({ ok: false, falha });
+
+const LIMITE_ASSINATURAS = 3000;
+
+const comPartida = (p: Progresso, modo: Modo, x: Partida | null): Progresso => ({ ...p, partidas: { ...p.partidas, [modo]: x } });
+const comStats = (p: Progresso, d: Partial<Record<keyof Progresso['estatisticas'], number>>): Progresso => {
+  const e = { ...p.estatisticas };
+  for (const [k, v] of Object.entries(d)) e[k as keyof typeof e] += v;
+  return { ...p, estatisticas: e };
+};
+const ganhar = (p: Progresso, n: number): Progresso => comStats({ ...p, moedas: p.moedas + n }, { moedasGanhas: n });
+const gastar = (p: Progresso, n: number): Progresso => comStats({ ...p, moedas: p.moedas - n }, { moedasGastas: n });
+
+/** No zen as ajudas são livres; nos outros modos, custam moedas. */
+export const custo = (modo: Modo, qual: keyof typeof ECONOMIA.custo): number => (modo === 'zen' ? 0 : ECONOMIA.custo[qual]);
+
+// ---------------------------------------------------------------- partidas
+
+export function comecarPartida(p: Progresso, modo: Modo, g: FaseGerada, numero: number, data: string | null = null): Progresso {
+  const x: Partida = {
+    modo, numero, data,
+    variante: modo === 'jornada' ? p.variante : modo === 'zen' ? p.zenIndice : 0,
+    fase: g.fase,
+    assinatura: g.assinatura,
+    medidas: { ...g.metricas },
+    ritmo: g.perfil.ritmo,
+    mecanicas: g.perfil.mecanicas,
+    estado: estadoInicial(g.fase),
+    historico: [],
+    tentativas: ECONOMIA.tentativas,
+    tentativasUsadas: 0,
+    vagaExtra: false,
+    usouAjuda: false,
+    dica: null,
+    repescagem: false,
+    situacao: 'jogando',
+    premio: null,
+  };
+  const assinaturas = p.assinaturas.includes(g.assinatura) ? p.assinaturas : [...p.assinaturas, g.assinatura].slice(-LIMITE_ASSINATURAS);
+  return comPartida({ ...p, assinaturas }, modo, x);
+}
+
+function premiar(p: Progresso, x: Partida): Premio {
+  const nada: Premio = { base: 0, semAjuda: 0, sequencia: 0, total: 0, bilhete: false, florRara: false };
+  const g = ECONOMIA.ganho;
+  if (x.modo === 'zen') return nada;
+  if (x.modo === 'desafio') {
+    if (!x.data || x.data <= p.ultimoDesafio) return nada;
+    const base = Math.round(g.desafio * (x.repescagem ? g.desafioRepescagem : 1));
+    const semAjuda = x.usouAjuda ? 0 : g.semAjuda;
+    return { ...nada, base, semAjuda, total: base + semAjuda };
+  }
+  const base = ehChefe(x.numero) ? g.chefe : g.fase;
+  const semAjuda = x.usouAjuda ? 0 : g.semAjuda;
+  const sequencia = Math.min(g.sequenciaMax, p.sequencia * g.porSequencia);
+  const marco = x.numero % FASES_POR_BILHETE === 0;
+  const temBilhete = marco && x.numero / FASES_POR_BILHETE <= BILHETES_TOTAL.n;
+  return { base, semAjuda, sequencia, total: base + semAjuda + sequencia, bilhete: temBilhete, florRara: marco && !temBilhete };
+}
+
+/** Preenchido por `conteudo/bilhetes` na abertura do app; evita que a economia dependa dos textos. */
+export const BILHETES_TOTAL = { n: 20 };
+
+function vencer(p: Progresso, x: Partida): Progresso {
+  const premio = premiar(p, x);
+  let r = comPartida(p, x.modo, { ...x, situacao: 'vitoria', premio, dica: null });
+  r = comStats(r, {
+    vitorias: x.modo === 'zen' ? 0 : 1,
+    zen: x.modo === 'zen' ? 1 : 0,
+    flores: x.fase.fila.length,
+    vans: x.fase.vans.length,
+  });
+  if (x.modo === 'zen') return { ...r, zenIndice: r.zenIndice + 1 };
+  r = comStats(ganhar(r, premio.total), {
+    semAjuda: x.usouAjuda ? 0 : 1,
+    dePrimeira: x.tentativasUsadas === 0 ? 1 : 0,
+    naUltima: x.tentativas === 1 ? 1 : 0,
+  });
+  if (x.modo === 'desafio') {
+    if (premio.total === 0) return r;
+    return comStats({ ...r, ultimoDesafio: x.data! }, { desafios: 1 });
+  }
+  const sequencia = r.sequencia + 1;
+  r = comStats({ ...r, fase: x.numero + 1, variante: 0, sequencia }, { chefes: ehChefe(x.numero) ? 1 : 0 });
+  r.estatisticas.melhorSequencia = Math.max(r.estatisticas.melhorSequencia, sequencia);
+  return r;
+}
+
+export type RespostaToque =
+  | { ok: true; p: Progresso; eventos: Evento[] }
+  | { ok: false; recusa: Recusa };
+
+export function tocar(p: Progresso, modo: Modo, van: number): RespostaToque {
+  const x = p.partidas[modo];
+  if (!x || x.situacao !== 'jogando') return { ok: false, recusa: { motivo: 'indisponivel' } };
+  const r = jogar(x.fase, x.estado, van);
+  if (!r.ok) return r;
+  const nova: Partida = { ...x, estado: r.estado, historico: [...x.historico, x.estado], dica: null };
+  let q = comStats(p, { jogadas: 1 });
+  if (r.estado.resultado === 'vitoria') q = vencer(q, nova);
+  else q = comPartida(q, modo, { ...nova, situacao: r.estado.resultado === 'derrota' ? 'derrota' : 'jogando' });
+  return { ok: true, p: q, eventos: r.eventos };
+}
+
+function pagar(p: Progresso, x: Partida, qual: keyof typeof ECONOMIA.custo): Progresso | null {
+  const c = custo(x.modo, qual);
+  if (p.moedas < c) return null;
+  return c > 0 ? gastar(p, c) : p;
+}
+
+const emJogo = (x: Partida | null): x is Partida => !!x && (x.situacao === 'jogando' || x.situacao === 'derrota');
+
+export function desfazer(p: Progresso, modo: Modo): Resposta {
+  const x = p.partidas[modo];
+  if (!emJogo(x) || x.historico.length === 0) return nao('indisponivel');
+  const q = pagar(p, x, 'desfazer');
+  if (!q) return nao('moedas');
+  const estado = x.historico[x.historico.length - 1]!;
+  return ok(comStats(comPartida(q, modo, { ...x, estado, historico: x.historico.slice(0, -1), dica: null, usouAjuda: true, situacao: 'jogando' }), { desfazer: 1 }));
+}
+
+/** Uma vaga a mais só ajuda se, com ela, ainda houver o que tocar. */
+export function vagaExtraAjuda(x: Partida): boolean {
+  return !x.vagaExtra && abrirVagaExtra(x.fase, x.estado).resultado === 'jogando';
+}
+
+export function comprarVagaExtra(p: Progresso, modo: Modo): Resposta {
+  const x = p.partidas[modo];
+  if (!emJogo(x) || !vagaExtraAjuda(x)) return nao('indisponivel');
+  const q = pagar(p, x, 'vagaExtra');
+  if (!q) return nao('moedas');
+  return ok(comStats(comPartida(q, modo, {
+    ...x,
+    estado: abrirVagaExtra(x.fase, x.estado),
+    historico: x.historico.map((h) => abrirVagaExtra(x.fase, h)),
+    vagaExtra: true, usouAjuda: true, dica: null, situacao: 'jogando',
+  }), { vagasExtras: 1 }));
+}
+
+/** `van` vem do solucionador; a cobrança e o destaque são gravados juntos. */
+export function pagarDica(p: Progresso, modo: Modo, van: number): Resposta {
+  const x = p.partidas[modo];
+  if (!x || x.situacao !== 'jogando' || x.dica !== null || !jogadasValidas(x.fase, x.estado).includes(van)) return nao('indisponivel');
+  const q = pagar(p, x, 'dica');
+  if (!q) return nao('moedas');
+  return ok(comStats(comPartida(q, modo, { ...x, dica: van, usouAjuda: true }), { dicas: 1 }));
+}
+
+/** Recomeça a mesma fase. Gasta uma tentativa se alguma jogada foi feita. */
+export function reiniciar(p: Progresso, modo: Modo): Resposta {
+  const x = p.partidas[modo];
+  if (!emJogo(x)) return nao('indisponivel');
+  if (x.situacao === 'jogando' && x.estado.jogadas === 0 && x.historico.length === 0) return ok(p);
+  const perdeu = x.situacao === 'derrota';
+  const tentativas = modo === 'zen' || x.repescagem ? x.tentativas : x.tentativas - 1;
+  const q = perdeu ? comStats(p, { derrotas: 1 }) : p;
+  return ok(comPartida(q, modo, {
+    ...x,
+    estado: estadoInicial(x.fase, x.vagaExtra ? 1 : 0),
+    historico: [], dica: null, tentativas, tentativasUsadas: x.tentativasUsadas + 1,
+    situacao: tentativas > 0 ? 'jogando' : 'semTentativas',
+  }));
+}
+
+export function comprarTentativas(p: Progresso, modo: Modo): Resposta {
+  const x = p.partidas[modo];
+  if (!x || x.situacao !== 'semTentativas') return nao('indisponivel');
+  const q = pagar(p, x, 'tentativas');
+  if (!q) return nao('moedas');
+  return ok(comPartida(q, modo, { ...x, tentativas: ECONOMIA.tentativas, situacao: 'jogando' }));
+}
+
+/** Jornada sem tentativas: troca por outra fase da mesma dificuldade e zera a sequência. */
+export function trocarFase(p: Progresso): Resposta {
+  if (p.partidas.jornada?.situacao !== 'semTentativas') return nao('indisponivel');
+  return ok(comPartida({ ...p, variante: p.variante + 1, sequencia: 0 }, 'jornada', null));
+}
+
+/** Desafio sem tentativas: segue de graça, com prêmio menor. */
+export function continuarDesafio(p: Progresso): Resposta {
+  const x = p.partidas.desafio;
+  if (x?.situacao !== 'semTentativas') return nao('indisponivel');
+  return ok(comPartida(p, 'desafio', { ...x, tentativas: 1, repescagem: true, situacao: 'jogando' }));
+}
+
+/** Sai da tela de vitória. O prêmio já foi pago quando a fase terminou. */
+export function encerrarVitoria(p: Progresso, modo: Modo): Progresso {
+  return p.partidas[modo]?.situacao === 'vitoria' ? comPartida(p, modo, null) : p;
+}
+
+export const descartarPartida = (p: Progresso, modo: Modo): Progresso => comPartida(p, modo, null);
+
+// ---------------------------------------------------------------- diário, bilhetes, loja, conquistas
+
+/** Datas só andam para a frente: voltar o relógio não repete prêmio. */
+export const presenteDisponivel = (p: Progresso, hoje: string): boolean => hoje > p.ultimoPresente;
+export const desafioDisponivel = (p: Progresso, hoje: string): boolean => hoje > p.ultimoDesafio;
+export const zenLiberado = (p: Progresso): boolean => p.fase >= FASE_LIBERA_ZEN;
+
+export function receberPresente(p: Progresso, hoje: string): Resposta {
+  if (!presenteDisponivel(p, hoje)) return nao('indisponivel');
+  return ok({ ...ganhar(p, ECONOMIA.ganho.presenteDiario), ultimoPresente: hoje });
+}
+
+export const bilhetesGanhos = (p: Progresso): number => Math.min(BILHETES_TOTAL.n, Math.floor((p.fase - 1) / FASES_POR_BILHETE));
+
+export function abrirBilhete(p: Progresso): Resposta {
+  if (p.bilhetesAbertos >= bilhetesGanhos(p)) return nao('indisponivel');
+  return ok({ ...p, bilhetesAbertos: p.bilhetesAbertos + 1 });
+}
+
+export function comprarItem(p: Progresso, tipo: TipoItem, id: string): Resposta {
+  const item = itemPorId(tipo, id);
+  if (!item || p.itens[tipo].includes(id)) return nao('indisponivel');
+  if (p.moedas < item.preco) return nao('moedas');
+  return ok({ ...gastar(p, item.preco), itens: { ...p.itens, [tipo]: [...p.itens[tipo], id] }, usando: { ...p.usando, [tipo]: id } });
+}
+
+export function usarItem(p: Progresso, tipo: TipoItem, id: string): Resposta {
+  if (!p.itens[tipo].includes(id)) return nao('indisponivel');
+  return ok({ ...p, usando: { ...p.usando, [tipo]: id } });
+}
+
+/** Paga as conquistas recém-cumpridas. Chamado depois de cada ação, no mesmo salvamento. */
+export function conferirConquistas(p: Progresso): { p: Progresso; novas: Conquista[] } {
+  const novas = CONQUISTAS.filter((c) => !p.conquistas.includes(c.id) && c.valor(p) >= c.meta);
+  if (novas.length === 0) return { p, novas };
+  const total = novas.reduce((s, c) => s + c.premio, 0);
+  return { p: { ...ganhar(p, total), conquistas: [...p.conquistas, ...novas.map((c) => c.id)] }, novas };
+}
