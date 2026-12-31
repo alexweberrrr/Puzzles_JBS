@@ -83,6 +83,46 @@ export const ALVOS: Record<string, AlvosDaFaixa> = {
   },
 };
 
+/**
+ * Dificuldade escolhida pela jogadora. `normal` é exatamente a tabela acima.
+ * As outras partem dela; as fases 1 a 3 (tutorial) e o desafio do dia não mudam.
+ */
+export type Dificuldade = 'tranquila' | 'normal' | 'dificil';
+export const DIFICULDADES: Dificuldade[] = ['tranquila', 'normal', 'dificil'];
+
+export interface Nivel {
+  /** Multiplica a quantidade de vans. */
+  vans: number;
+  /** Limites de vagas. */
+  vagas: [number, number];
+  alvo(a: Alvo, r: Exclude<Ritmo, 'tutorial'>): Alvo;
+}
+export const NIVEIS: Record<Exclude<Dificuldade, 'normal'>, Nivel> = {
+  // Mais folga, mas ainda um puzzle: tocar sem pensar continua perdendo na maioria das vezes.
+  tranquila: {
+    vans: 0.85,
+    vagas: [5, 5],
+    alvo: (a, r) => ({
+      aleatorio: Math.min(0.4, a.aleatorio * 4 + 0.05),
+      guloso: { respiro: [0.5, 0.85], normal: [0.4, 0.75], intensa: [0.3, 0.6], chefe: [0.12, 0.4] }[r] as [number, number],
+      cuidadoso: [r === 'chefe' ? 0.8 : 0.92, 1],
+      criticas: r === 'chefe' ? 3 : 1, criticasMin: 0, semEscolha: 5, ocupacao: 0.5,
+    }),
+  },
+  // Mesmo tamanho de pátio; o que aperta são as escolhas.
+  dificil: {
+    vans: 1,
+    vagas: [3, 4],
+    alvo: (a, r) => ({
+      ...a,
+      aleatorio: a.aleatorio / 4,
+      guloso: [0, a.guloso[1] * 0.45],
+      cuidadoso: { respiro: [0.45, 0.8], normal: [0.35, 0.7], intensa: [0.25, 0.6], chefe: [0.12, 0.45] }[r] as [number, number],
+      criticas: a.criticas + 2, criticasMin: a.criticasMin + 1,
+    }),
+  },
+};
+
 /** Posição dentro de cada dezena → ritmo. O 0 é o chefe. */
 export const RITMO_DA_DEZENA: Exclude<Ritmo, 'tutorial'>[] = [
   'chefe', 'respiro', 'normal', 'normal', 'intensa', 'respiro', 'normal', 'intensa', 'normal', 'intensa',

@@ -4,6 +4,7 @@ import { jogadasValidas } from '../../motor/motor';
 import { resolver } from '../../gerador/solucionador';
 import { vanDeCima } from '../arte/vans';
 import { florSvg } from '../arte/flores';
+import { perguntarDificuldade } from '../dificuldade';
 import { botao, type App, type Contexto } from '../app';
 import { h, svg } from '../h';
 
@@ -104,7 +105,8 @@ export function guiar(app: App, ctx: Contexto, x: Partida, alvos: Alvos): Guia {
     while (++passo < passos.length) if (passos[passo]!()) return;
     marcar('tut-1');
   }
-  setTimeout(avancar, 300);
+  if (!ctx.ensaio && !visto('dificuldade')) setTimeout(() => vivo && perguntarDificuldade(app, avancar), 200);
+  else setTimeout(avancar, 300);
   return {
     jogou() { if (passo === 0) limpar(); },
     assentou() {

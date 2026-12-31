@@ -97,7 +97,7 @@ export class App implements Contexto {
   /** Deixa pronta a próxima fase da Jornada. */
   adiantarJornada(numero: number, variante = 0): void {
     const p = this.p();
-    this.oficina.adiantar({ semente: sementeJornada(p.jogador, numero, variante), numero, evitar: p.assinaturas });
+    this.oficina.adiantar({ semente: sementeJornada(p.jogador, numero, variante, p.config.dificuldade), numero, dificuldade: p.config.dificuldade, evitar: p.assinaturas });
   }
 
   adiantarJornadaSePreciso(): void {

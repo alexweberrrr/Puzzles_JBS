@@ -3,8 +3,9 @@ import { progressoNovo } from '../../dados/progresso';
 import { exportar, importar } from '../../dados/codigo';
 import { pedirPersistencia } from '../../dados/cofre';
 import { abrirBilhete, bilhetesGanhos, comecarPartida } from '../../economia/acoes';
-import { gerarFase } from '../../gerador/gerar';
+import { gerarFase, sementeJornada } from '../../gerador/gerar';
 import { VERSAO_GERADOR } from '../../config/balanceamento';
+import { opcoesDificuldade } from '../dificuldade';
 import { trocarPerfil } from '../perfil';
 import { botao, cabecalho, type App, type Contexto, type Tela } from '../app';
 import { vanDeCima } from '../arte/vans';
@@ -12,7 +13,7 @@ import { florSvg } from '../arte/flores';
 import { h, svg } from '../h';
 import { abrirEnvelope } from './album';
 
-const CHAVES: [keyof Config, string, string][] = [
+const CHAVES: [Exclude<keyof Config, 'dificuldade'>, string, string][] = [
   ['som', 'Sons', 'Motor, flores e avisos'],
   ['musica', 'Música ambiente', 'Tocada pelo próprio aparelho'],
   ['vibracao', 'Vibração', 'Quando o aparelho permite'],
@@ -49,7 +50,18 @@ export function telaConfiguracoes(app: App): Tela {
   void pedirPersistencia().then((ok) => {
     guardado.textContent = ok ? 'O aparelho prometeu não apagar seu progresso sozinho.' : 'Seu progresso fica neste aparelho. De vez em quando, copie o código para guardar uma cópia.';
   });
+  const aviso = h('p', { class: 'nota', role: 'status' });
+  const avisar = (): void => {
+    const p = app.p();
+    aviso.textContent = p.fase <= 3
+      ? 'As três primeiras fases são iguais em todos os níveis.'
+      : p.partidas.jornada && p.partidas.jornada.situacao !== 'vitoria' && p.partidas.jornada.fase.semente !== sementeJornada(p.jogador, p.fase, p.variante, p.config.dificuldade)
+        ? `A fase ${p.fase} já começou e fica como está. A mudança vale a partir da próxima.`
+        : 'Vale para a Jornada e o Zen. O desafio do dia é igual para todo mundo.';
+  };
+  avisar();
   const el = h('section', { class: 'tela rolavel' }, cabecalho(app, 'Ajustes'),
+    h('section', { class: 'secao' }, h('h2', null, 'Dificuldade'), opcoesDificuldade(app, avisar), aviso),
     h('div', { class: 'secao chaves' }, linhas),
     h('section', { class: 'secao' }, h('h2', null, 'Seu progresso'), guardado,
       h('div', { class: 'coluna' }, botao(app, 'Copiar progresso', () => void copiar(app), { icone: 'certo' }), botao(app, 'Trazer progresso', () => trazer(app), { icone: 'desfazer' }))),

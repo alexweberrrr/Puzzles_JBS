@@ -1,7 +1,7 @@
 /** Decide o que cada número de fase pede: tamanho, ritmo, novidades e formato. */
 import {
-  ALVOS, CHANCE_DUPLA, CHANCE_FORMATO, CHANCE_NOVIDADE, CHANCE_TRES_VAGAS, ESTREIAS, FAIXAS, RITMO_DA_DEZENA,
-  VISIVEIS_NEBLINA, type Alvo, type Faixa, type Mecanica, type Ritmo,
+  ALVOS, CHANCE_DUPLA, CHANCE_FORMATO, CHANCE_NOVIDADE, CHANCE_TRES_VAGAS, ESTREIAS, FAIXAS, NIVEIS, RITMO_DA_DEZENA,
+  VISIVEIS_NEBLINA, type Alvo, type Dificuldade, type Faixa, type Mecanica, type Ritmo,
 } from '../config/balanceamento';
 import type { Acaso } from './aleatorio';
 
@@ -48,7 +48,7 @@ function mecanicasDaFase(n: number, a: Acaso): Mecanica[] {
   return sorteio.slice(0, quantas).sort();
 }
 
-export function perfilDaFase(n: number, a: Acaso): Perfil {
+export function perfilDaFase(n: number, a: Acaso, dificuldade: Dificuldade = 'normal'): Perfil {
   const f = faixaDaFase(n);
   const ritmo = ritmoDaFase(n);
   const mecanicas = mecanicasDaFase(n, a);
@@ -75,9 +75,16 @@ export function perfilDaFase(n: number, a: Acaso): Perfil {
       vans = Math.min(vans, Math.floor((f.cols * f.lins - canteiros.length) * (ritmo === 'chefe' ? 0.34 : 0.32)));
     }
   }
+  let alvo = ritmo === 'tutorial' ? null : ALVOS[f.nome]![ritmo];
+  if (alvo && ritmo !== 'tutorial' && dificuldade !== 'normal') {
+    const nivel = NIVEIS[dificuldade];
+    vans = Math.round(vans * nivel.vans);
+    vagas = Math.min(nivel.vagas[1], Math.max(nivel.vagas[0], vagas));
+    alvo = nivel.alvo(alvo, ritmo);
+  }
   return {
     faixa: f.nome, ritmo, cols: f.cols, lins: f.lins, vans, cores, vagas, mecanicas, formato, canteiros,
     visiveis: mecanicas.includes('neblina') ? a.int(...VISIVEIS_NEBLINA) : 0,
-    alvo: ritmo === 'tutorial' ? null : ALVOS[f.nome]![ritmo],
+    alvo,
   };
 }

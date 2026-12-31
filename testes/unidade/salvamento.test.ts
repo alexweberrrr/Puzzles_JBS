@@ -139,6 +139,9 @@ describe('envelope, migração e saneamento', () => {
   });
   it('completa campos ausentes e conserta valores absurdos', () => {
     const p = lerProgresso({ versao: 2, jogador: 'x', moedas: -5, fase: 'oi', usando: { vans: 'nao-tenho' }, config: { som: 'sim' } })!;
+    expect(p.config.dificuldade).toBe('normal');
+    expect(lerProgresso({ versao: 2, jogador: 'x', config: { dificuldade: 'impossivel' } })!.config.dificuldade).toBe('normal');
+    expect(lerProgresso({ versao: 2, jogador: 'x', config: { dificuldade: 'dificil' } })!.config.dificuldade).toBe('dificil');
     expect(p).toMatchObject({ moedas: 0, fase: 1, usando: { vans: 'classica' }, config: { som: true } });
     expect(lerProgresso(null)).toBeNull();
     expect(lerProgresso({ versao: 2 })).toBeNull();

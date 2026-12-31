@@ -11,9 +11,10 @@
 | 7. Acabamento (arte, som, animação) | pronto |
 | 8. Offline (service worker, manifest, ícones) | pronto |
 | 9. Testes de ponta a ponta e três revisões | pronto |
-| 10. Publicação (Actions, pull request) | pronto; falta ativar o Pages e fazer o merge |
+| 10. Publicação (Actions, Pages) | no ar desde o merge do pull request 1 |
+| 11. Escolha de dificuldade (tutorial e Ajustes) | pronto; falta o merge |
 
-**Próximo passo (só o dono do repositório pode):** Settings > Pages > Source: GitHub Actions, depois merge do pull request.
+**Próximo passo (só o dono do repositório pode):** merge do pull request da escolha de dificuldade.
 
 ## Conferido
 - Testes unitários e de ponta a ponta: `npm test` e `npm run test:e2e`.
