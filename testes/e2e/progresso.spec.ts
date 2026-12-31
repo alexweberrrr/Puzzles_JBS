@@ -1,5 +1,5 @@
 import { BILHETES } from '../../src/conteudo/bilhetes';
-import { abrirCom, expect, jogarFase, partida, perder, prontaParaJogar, salvo, solucao, test, texto, tocar, vencer } from './apoio';
+import { abrirCom, expect, jogarFase, partida, perder, prontaParaJogar, pularQuaseTudo, salvo, solucao, test, texto, tocar, vencer } from './apoio';
 
 test('loja: compra, usa, recusa sem moedas e sobrevive à reabertura', async ({ page }) => {
   await abrirCom(page, { moedas: 200 });
@@ -27,11 +27,20 @@ test('presente e desafio do dia: uma vez por data, sem internet e sem repetir ao
   await texto(page, 'Começar').click();
   await prontaParaJogar(page);
   expect((await partida(page, 'desafio')).fase.semente).toContain('2026-03-10');
+  const lado = (await partida(page, 'desafio')).fase.cols;
+  expect(lado).toBeGreaterThanOrEqual(25);
+  expect(lado).toBeLessThanOrEqual(35);
+  await tocar(page, solucao(await partida(page, 'desafio'))[0]!, 'desafio');
+  await page.waitForTimeout(1200);
   const antes = (await salvo(page)).moedas;
+  await pularQuaseTudo(page, 'desafio', 4);
+  await texto(page, /Desafio do dia/).click();
+  await texto(page, 'Continuar').click();
+  await prontaParaJogar(page);
   await vencer(page, 'desafio');
   let p = await salvo(page);
-  expect(p.partidas.desafio!.premio).toMatchObject({ base: 80, semAjuda: 10 });
-  expect(p.moedas).toBeGreaterThanOrEqual(antes + 90);
+  expect(p.partidas.desafio!.premio).toMatchObject({ base: 150, semAjuda: 10 });
+  expect(p.moedas).toBeGreaterThanOrEqual(antes + 160);
   expect(p.fase).toBe(6);
   await page.locator('.vitoria').getByRole('button', { name: 'Voltar ao início' }).click();
   await texto(page, /Desafio do dia/).click();

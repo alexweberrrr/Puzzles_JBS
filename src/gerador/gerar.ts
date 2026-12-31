@@ -1,13 +1,14 @@
 /** Porta de entrada do gerador: semente → fase verificada no motor real. */
 import type { Fase } from '../motor/tipos';
 import { validarFase } from '../motor/motor';
-import { GERACAO, VERSAO_GERADOR, type Alvo, type Dificuldade } from '../config/balanceamento';
+import { GERACAO, VERSAO_GERADOR, type Alvo, type Dificuldade, type Gigante } from '../config/balanceamento';
 import { criarAcaso, hashTexto, type Acaso } from './aleatorio';
-import { medir, type Metricas } from './avaliacao';
+import { medir, type Chances, type Metricas } from './avaliacao';
 import { criarGrafo, criarModelo } from './grafo';
 import { montar } from './montagem';
 import { perfilDaFase, type Perfil } from './perfil';
 import { chanceDoGuloso } from './robos';
+import { gerarGigante } from './gigantes';
 import { venceNoMotor } from './solucionador';
 
 export interface PedidoFase {
@@ -19,12 +20,14 @@ export interface PedidoFase {
   /** Assinaturas que não podem se repetir. */
   evitar?: readonly string[];
   limiteMs?: number;
+  /** Pátio gigante: `numero` é o nível (Impossível) e não muda nada no desafio. */
+  gigante?: Gigante;
 }
 
-export interface FaseGerada {
+export interface FaseGerada<M extends Chances = Metricas> {
   fase: Fase;
   assinatura: string;
-  metricas: Metricas;
+  metricas: M;
   perfil: Perfil;
   solucao: number[];
   candidatas: number;
@@ -39,9 +42,9 @@ const nivelNaSemente = (d: Dificuldade, numero = 4): string => (d === 'normal' |
 export const sementeJornada = (jogador: string, numero: number, variante: number, d: Dificuldade = 'normal'): string => `j:${jogador}:${numero}:${variante}${nivelNaSemente(d, numero)}`;
 export const sementeZen = (jogador: string, indice: number, d: Dificuldade = 'normal'): string => `z:${jogador}:${indice}${nivelNaSemente(d)}`;
 export const sementeDesafio = (data: string): string => `d:${data}`;
+export const sementeImpossivel = (jogador: string, nivel: number, variante: number): string => `i:${jogador}:${nivel}:${variante}`;
 
-/** Dificuldade do desafio do dia: a de um chefe da faixa 31-60. */
-export const NUMERO_DESAFIO = 40;
+export const NUMERO_DESAFIO = 1;
 
 export function assinar(f: Fase): string {
   const vans = f.vans.map((v) => `${v.x},${v.y},${v.dir},${v.tam},${v.cor},${v.oculta ? 1 : 0},${v.tranca ?? 0}`).sort();
@@ -84,7 +87,11 @@ export function desvioDasMetas(m: Metricas, a: Alvo): number {
  * Gera uma fase. O resultado só depende da semente, do número e da lista de
  * repetidas; o relógio entra apenas como trava de segurança em aparelhos lentos.
  */
-export function gerarFase(p: PedidoFase, agora: () => number = () => 0): FaseGerada {
+export function gerarFase(p: PedidoFase & { gigante: Gigante }, agora?: () => number): FaseGerada<Chances>;
+export function gerarFase(p: PedidoFase & { gigante?: undefined }, agora?: () => number): FaseGerada;
+export function gerarFase(p: PedidoFase, agora?: () => number): FaseGerada<Chances>;
+export function gerarFase(p: PedidoFase, agora: () => number = () => 0): FaseGerada<Chances> {
+  if (p.gigante) return gerarGigante(p, p.gigante, agora);
   const inicio = agora();
   const limite = p.limiteMs ?? GERACAO.limiteMs;
   const perfil = perfilDaFase(p.numero, criarAcaso(p.semente), p.dificuldade);

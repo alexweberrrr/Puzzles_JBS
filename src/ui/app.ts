@@ -5,7 +5,7 @@ import type { Som } from '../audio/som';
 import type { Oficina } from './oficina';
 import { conferirConquistas } from '../economia/acoes';
 import type { Conquista } from '../economia/conquistas';
-import { sementeJornada } from '../gerador/gerar';
+import { sementeImpossivel, sementeJornada } from '../gerador/gerar';
 import { ICONES, type Icone } from './arte/icones';
 import { instalarFlores } from './arte/flores';
 import { h, svg } from './h';
@@ -98,6 +98,13 @@ export class App implements Contexto {
   adiantarJornada(numero: number, variante = 0): void {
     const p = this.p();
     this.oficina.adiantar({ semente: sementeJornada(p.jogador, numero, variante, p.config.dificuldade), numero, dificuldade: p.config.dificuldade, evitar: p.assinaturas });
+  }
+
+  /** Próximo nível do Impossível, para quem já joga esse modo. */
+  adiantarImpossivel(): void {
+    const p = this.p();
+    if (p.nivelImpossivel === 1 || (p.partidas.impossivel && p.partidas.impossivel.situacao !== 'vitoria')) return;
+    this.oficina.adiantar({ semente: sementeImpossivel(p.jogador, p.nivelImpossivel, p.varianteImpossivel), numero: p.nivelImpossivel, gigante: 'impossivel', evitar: p.assinaturas });
   }
 
   adiantarJornadaSePreciso(): void {

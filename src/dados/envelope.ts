@@ -1,11 +1,11 @@
 /** Embalagem com número de ordem e conferência, usada em cada cópia salva. */
 import { hashTexto } from '../gerador/aleatorio';
-import { lerProgresso, type Progresso } from './progresso';
+import { lerProgresso, paraGuardar, type Progresso } from './progresso';
 
 export interface Envelope { ordem: number; soma: string; dados: string }
 
 export function embalar(p: Progresso, ordem: number): Envelope {
-  const dados = JSON.stringify(p);
+  const dados = JSON.stringify(paraGuardar(p));
   return { ordem, soma: hashTexto(`${ordem}|${dados}`), dados };
 }
 

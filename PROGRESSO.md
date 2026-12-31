@@ -13,9 +13,10 @@
 | 9. Testes de ponta a ponta e três revisões | pronto |
 | 10. Publicação (Actions, Pages) | no ar desde o merge do pull request 1 |
 | 11. Escolha de dificuldade (tutorial e Ajustes) | publicado |
-| 12. Menos camadas gráficas (imagem corrompida num celular) | pronto; falta o merge e confirmar no aparelho |
+| 12. Menos camadas gráficas (imagem corrompida num celular) | publicado; falta confirmar no aparelho |
+| 13. Pátios gigantes: modo Impossível e desafio de 25x25 a 35x35 | pronto; falta o merge |
 
-**Próximo passo (só o dono do repositório pode):** merge do pull request das camadas gráficas e teste no celular em que a imagem falhou.
+**Próximo passo (só o dono do repositório pode):** merge do pull request dos pátios gigantes. Confirmar também se a imagem corrompida sumiu no celular em que falhou.
 
 ## Conferido
 - Testes unitários e de ponta a ponta: `npm test` e `npm run test:e2e`.

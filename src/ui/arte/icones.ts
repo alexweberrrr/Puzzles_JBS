@@ -14,6 +14,8 @@ export const ICONES = {
   grafico: i('<path d="M5 20v-7M12 20V5M19 20v-10"/>'),
   ajustes: i('<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>'),
   sol: i('<circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6L7 7M17 17l1.4 1.4M18.4 5.6L17 7M7 17l-1.4 1.4"/>'),
+  montanha: i('<path d="M3 19.5L9.5 7l4 7 2-3.5 5.5 9z"/><path d="M9.5 7V3l3.5 1.4-3.5 1.4"/>'),
+  lupa: i('<circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L20.5 20.5"/>'),
   folha: i('<path d="M5 19C4 10 10 4.5 20 4c0 10-5.5 16-14 15z"/><path d="M5 19c3-5 6-8 10-10"/>'),
   presente: i('<rect x="4" y="10" width="16" height="10" rx="1.5"/><path d="M3 7h18v3.5H3zM12 7v13M12 7C9 7 7 5.5 7.5 4S11 3.5 12 7c1-3.5 4-4.5 4.5-3S15 7 12 7z"/>'),
   cadeado: i('<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>'),

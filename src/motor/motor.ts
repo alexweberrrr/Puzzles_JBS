@@ -30,12 +30,27 @@ export function caminhoDaVan(v: Van, cols: number, lins: number): { x: number; y
   return r;
 }
 
-/** Vans ainda no pátio que estão no caminho, da mais próxima para a mais distante. */
-export function bloqueios(fase: Fase, e: Estado, id: number): number[] {
+/**
+ * Quem ocupa cada célula. Num pátio gigante a mesma situação é consultada
+ * centenas de vezes seguidas, então a última fica guardada, com uma cópia de
+ * `fora` para conferir que nada mudou.
+ */
+let guardado: { fase: Fase; fora: string; mapa: Map<number, number> } | null = null;
+function ocupantes(fase: Fase, e: Estado): Map<number, number> {
+  let fora = '';
+  for (const f of e.fora) fora += f ? '1' : '0';
+  if (guardado?.fase === fase && guardado.fora === fora) return guardado.mapa;
   const mapa = new Map<number, number>();
   for (const v of fase.vans) {
     if (!e.fora[v.id]) for (const c of celulasDaVan(v)) mapa.set(c.y * fase.cols + c.x, v.id);
   }
+  guardado = { fase, fora, mapa };
+  return mapa;
+}
+
+/** Vans ainda no pátio que estão no caminho, da mais próxima para a mais distante. */
+export function bloqueios(fase: Fase, e: Estado, id: number): number[] {
+  const mapa = ocupantes(fase, e);
   const r: number[] = [];
   for (const c of caminhoDaVan(fase.vans[id]!, fase.cols, fase.lins)) {
     const b = mapa.get(c.y * fase.cols + c.x);

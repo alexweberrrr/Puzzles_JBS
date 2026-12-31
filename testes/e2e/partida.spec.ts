@@ -1,5 +1,5 @@
 import { bloqueios } from '../../src/motor/motor';
-import { RAPIDA, abrirCom, becoDe, derrotaDe, expect, jogarFase, partida, perder, prontaParaJogar, salvo, solucao, test, texto, tocar, vencer } from './apoio';
+import { RAPIDA, pularQuaseTudo, abrirCom, becoDe, derrotaDe, expect, jogarFase, partida, perder, prontaParaJogar, salvo, solucao, test, texto, tocar, vencer } from './apoio';
 
 test('tutorial: da abertura à fase 2 seguindo os balões', async ({ page }) => {
   await page.goto('./');
@@ -249,3 +249,55 @@ for (const fase of [64, 70, 128]) {
     expect((await partida(page)).premio!.semAjuda).toBe(10);
   });
 }
+
+test('modo Impossível: 15x15, aproxima, arrasta, desfaz barato, vence e abre o nível 2', async ({ page }) => {
+  await abrirCom(page, { fase: 6, moedas: 100, config: RAPIDA, visto: ['abertura', 'instalar'] });
+  await texto(page, /Impossível/).click();
+  await prontaParaJogar(page);
+  await expect(page.getByRole('heading', { name: 'Pátio gigante' })).toBeVisible();
+  await texto(page, 'Entendi').click();
+  let x = await partida(page, 'impossivel');
+  expect([x.fase.cols, x.fase.lins, x.numero]).toEqual([15, 15, 1]);
+
+  // De longe, tocar no pátio só aproxima.
+  const largura = async (): Promise<number> => (await page.locator('.patio').boundingBox())!.width;
+  const longe = await largura();
+  expect(longe).toBeLessThanOrEqual(page.viewportSize()!.width);
+  const v = await page.locator('.van').first().boundingBox();
+  await page.mouse.click(v!.x + v!.width / 2, v!.y + v!.height / 2);
+  await expect.poll(largura).toBeGreaterThan(longe * 1.5);
+  expect((await partida(page, 'impossivel')).historico).toHaveLength(0);
+  // Andar não toca em nada, e a página em si não rola.
+  await page.locator('.rolo').evaluate((e) => e.scrollTo(0, 0));
+  await page.mouse.move(180, 400);
+  await page.mouse.wheel(120, 150);
+  await expect.poll(() => page.locator('.rolo').evaluate((e) => e.scrollTop)).toBeGreaterThan(50);
+  expect(await page.evaluate(() => document.scrollingElement!.scrollTop)).toBe(0);
+  await texto(page, 'Ver tudo').click();
+  await expect.poll(largura).toBeCloseTo(longe, 0);
+  // Pinça com dois dedos aproxima, e soltar não conta como toque numa van.
+  const cdp = await page.context().newCDPSession(page);
+  const dedos = (d: number) => [{ x: 180 - d, y: 400, id: 1 }, { x: 180 + d, y: 400, id: 2 }];
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: dedos(30) });
+  for (const d of [45, 60, 75, 90]) await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: dedos(d) });
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  expect(await largura()).toBeGreaterThan(longe * 1.8);
+  expect((await partida(page, 'impossivel')).historico).toHaveLength(0);
+
+  const s = solucao(x);
+  await tocar(page, s[0]!, 'impossivel');
+  await page.waitForTimeout(700);
+  await texto(page, /^Desfazer/).click();
+  expect((await salvo(page)).moedas).toBe(90);
+  await pularQuaseTudo(page, 'impossivel', 4);
+  await texto(page, /Impossível/).click();
+  await prontaParaJogar(page);
+  await vencer(page, 'impossivel');
+  const p = await salvo(page);
+  expect(p).toMatchObject({ nivelImpossivel: 2, fase: 6, sequencia: 0 });
+  expect(p.partidas.impossivel!.premio).toMatchObject({ base: 200, semAjuda: 0 });
+  await texto(page, 'Ir para o nível 2').click();
+  await prontaParaJogar(page);
+  x = await partida(page, 'impossivel');
+  expect(x.numero).toBe(2);
+});

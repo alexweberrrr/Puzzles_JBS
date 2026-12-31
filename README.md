@@ -33,6 +33,7 @@ npm test           # regras, economia, gerador e salvamento
 npm run test:e2e   # joga pela tela, no build de verdade
 npm run fases      # gera 2.160 fases e refaz RELATORIO_FASES.md
 npm run fases -- 420 dificil   # o mesmo para outro nível (ou tranquila)
+npm run gigantes   # mede os pátios do Impossível e do desafio do dia
 npm run economia   # simula moedas
 ```
 

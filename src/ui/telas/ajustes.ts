@@ -57,7 +57,7 @@ export function telaConfiguracoes(app: App): Tela {
       ? 'As três primeiras fases são iguais em todos os níveis.'
       : p.partidas.jornada && p.partidas.jornada.situacao !== 'vitoria' && p.partidas.jornada.fase.semente !== sementeJornada(p.jogador, p.fase, p.variante, p.config.dificuldade)
         ? `A fase ${p.fase} já começou e fica como está. A mudança vale a partir da próxima.`
-        : 'Vale para a Jornada e o Zen. O desafio do dia é igual para todo mundo.';
+        : 'Vale para a Jornada e o Zen. O Impossível e o desafio do dia têm medida própria.';
   };
   avisar();
   const el = h('section', { class: 'tela rolavel' }, cabecalho(app, 'Ajustes'),
@@ -159,7 +159,7 @@ export function telaTeste(app: App): Tela {
   }
   const p = app.p();
   const numero = h('input', { type: 'number', inputmode: 'numeric', min: '1', max: '99999', value: String(p.fase), 'aria-label': 'Número da fase' });
-  const x = p.partidas.jornada ?? p.partidas.desafio ?? p.partidas.zen;
+  const x = p.partidas.jornada ?? p.partidas.desafio ?? p.partidas.impossivel ?? p.partidas.zen;
   const medidas = x ? Object.entries(x.medidas).map(([k, v]) => h('div', null, h('dt', null, k), h('dd', null, Number(v).toLocaleString('pt-BR', { maximumFractionDigits: 4 })))) : [];
   el.append(
     h('section', { class: 'secao' }, h('h2', null, 'Ir para uma fase'), h('div', { class: 'linha' }, numero,
@@ -169,6 +169,12 @@ export function telaTeste(app: App): Tela {
         app.ir('jogo', { modo: 'jornada' });
       }, { classe: 'principal' }))),
     h('section', { class: 'secao' }, h('h2', null, 'Atalhos'), h('div', { class: 'coluna' },
+      botao(app, 'Jogar esse número no Impossível', () => {
+        const q = app.p();
+        const n = Math.min(99999, Math.max(1, Math.floor(+numero.value || 1)));
+        app.aplicar({ ...q, nivelImpossivel: n, varianteImpossivel: 0, partidas: { ...q.partidas, impossivel: null } });
+        app.ir('jogo', { modo: 'impossivel' });
+      }),
       botao(app, 'Ganhar 500 moedas', () => { app.aplicar({ ...app.p(), moedas: app.p().moedas + 500 }); app.avisar(`Agora são ${app.p().moedas}.`, 'moeda'); }),
       botao(app, 'Abrir próximo bilhete', () => {
         const q = app.p();

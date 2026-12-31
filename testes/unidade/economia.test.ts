@@ -102,7 +102,7 @@ describe('tentativas', () => {
     expect(p.partidas.desafio!.situacao).toBe('jogando');
     const m = p.moedas;
     p = jogarLista(p, 'desafio', g.solucao);
-    expect(p.moedas - m).toBe(40 + 10);
+    expect(p.moedas - m).toBe(75 + 10);
   });
 });
 
@@ -196,11 +196,11 @@ describe('prêmios diários e relógio', () => {
   it('desafio paga uma vez por data, mesmo jogado de novo', () => {
     const { p, g } = comPartida(40, 'desafio', '2030-01-02');
     const q = jogarLista(p, 'desafio', g.solucao);
-    expect(q.moedas).toBe(100 + 90);
+    expect(q.moedas).toBe(100 + 160);
     expect(q.ultimoDesafio).toBe('2030-01-02');
     expect(A.desafioDisponivel(q, '2030-01-02')).toBe(false);
     const r = jogarLista(A.comecarPartida(q, 'desafio', g, 40, '2030-01-01'), 'desafio', g.solucao);
-    expect(r.moedas).toBe(190);
+    expect(r.moedas).toBe(260);
     expect(r.estatisticas.desafios).toBe(1);
   });
 });

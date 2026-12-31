@@ -22,6 +22,18 @@
 - O jogo animava cada flor da fila e cada porta em separado, criando dezenas de camadas gráficas por jogada. Agora deslizam as duas fileiras inteiras, e portas e flores embarcadas são pintadas junto com a van.
 - Na mesma fase, com as mesmas cinco jogadas: de 149 para 40 camadas criadas, e pico de 34 para 15.
 
+## Pátios gigantes: modo Impossível e desafio do dia
+- O **desafio do dia** tem de 25x25 a 35x35, com o lado sorteado pela data. O **modo Impossível** começa em 15x15 e cresce 1 de lado a cada 2 níveis, até 35x35. Ele abre na fase 4, logo depois do tutorial.
+- "Impossível" é só o nome: todo pátio é reproduzido até a vitória no motor real antes de ser aceito, sem ajuda.
+- A Jornada não mudou: mesmas fases, mesmos tamanhos.
+- Num celular, 35 casas dão menos de 10 px cada. Por isso o pátio gigante **rola e aproxima** dentro da própria área, exceção ao "sem rolagem na tela de jogo". De longe, tocar só aproxima, para ninguém tirar a van errada por engano.
+- O mapa completo de situações só cabe até 28 vans. Nos gigantes os robôs jogam partidas sorteadas com semente, então as taxas são **estimadas** (`npm run gigantes`, em RELATORIO_GIGANTES.md). A dica também imagina partidas; se não achar saída, não cobra.
+- O desafio mira pelo menos 60% para quem planeja, porque são cerca de 100 vans e um erro cedo custa a rodada inteira. O Impossível mira de 15% a 50%.
+- Desfazer custa 10 nos gigantes, e não 25: o erro costuma estar várias jogadas atrás.
+- Prêmios: 150 no desafio (era 80) e 200 por nível do Impossível. Ficar sem tentativas no Impossível dá direito a outro pátio do mesmo nível, sem perder nada.
+- A escolha de dificuldade não vale para os gigantes.
+- O histórico de uma partida gigante é gravado em forma compacta. O formato antigo continua sendo lido.
+
 ## Regras
 - Com a fila parada e todas as vagas ocupadas, a flor da frente nunca tem van; por isso "vagas cheias" equivale à primeira derrota do pedido.
 - A vaga extra só é oferecida quando realmente tira da derrota (não ajuda se só restarem vans trancadas).
