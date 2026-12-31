@@ -4,7 +4,7 @@
  */
 
 /** Muda quando a mesma semente passaria a gerar outra fase. Partidas em andamento não são afetadas. */
-export const VERSAO_GERADOR = 1;
+export const VERSAO_GERADOR = 2;
 
 export type Ritmo = 'tutorial' | 'respiro' | 'normal' | 'intensa' | 'chefe';
 export type Mecanica = 'oculta' | 'trancada' | 'neblina';
@@ -140,6 +140,33 @@ export const CHANCE_TRES_VAGAS = 0.2;
 /** Chance de um pátio com canteiros da fase 101 em diante. */
 export const CHANCE_FORMATO = 0.7;
 
+/**
+ * Pátios gigantes: o modo Impossível e o desafio do dia. São grandes demais
+ * para a conta exata, então os robôs jogam partidas sorteadas.
+ */
+export type Gigante = 'desafio' | 'impossivel';
+export const GIGANTES = {
+  /** Lado do pátio. O do desafio é sorteado pela data; o Impossível cresce 1 a cada `subida` níveis. */
+  lado: { desafio: [25, 35], impossivel: [15, 35] } as Record<Gigante, [number, number]>,
+  subida: 2,
+  /** Vans pelo lado do pátio: [lado, vans], com valores intermediários proporcionais. */
+  vans: [[15, 46], [20, 76], [25, 96], [35, 124]] as [number, number][],
+  vagas: 5,
+  cores: { desafio: [5, 6], impossivel: [6, 8] } as Record<Gigante, [number, number]>,
+  /** Faixa de vitória buscada, [mínimo, máximo]. Numa partida longa, um erro cedo ainda custa caro. */
+  alvo: {
+    desafio: { guloso: 0.15, cuidadoso: [0.6, 1], emaranhado: [0.1, 0.35] },
+    impossivel: { guloso: 0.03, cuidadoso: [0.15, 0.5], emaranhado: [0.5, 1] },
+  } as Record<Gigante, { guloso: number; cuidadoso: [number, number]; /** Quanto as vans se prendem umas às outras. */ emaranhado: [number, number] }>,
+  /** Novidades do Impossível: entram uma por vez a partir destes níveis. */
+  estreias: { oculta: 3, trancada: 5, neblina: 8 } as Record<Mecanica, number>,
+  candidatas: 14,
+  partidasGuloso: 30,
+  partidasCuidadoso: 12,
+  /** Partidas que a dica imagina antes de desistir (sem cobrar). */
+  buscaDica: 60,
+};
+
 export const GERACAO = {
   /** Candidatas testadas antes de aceitar a melhor encontrada. */
   candidatas: 500,
@@ -161,16 +188,21 @@ export const ECONOMIA = {
     porSequencia: 5,
     sequenciaMax: 25,
     presenteDiario: 15,
-    desafio: 80,
+    desafio: 150,
+    impossivel: 200,
     /** Fração do prêmio do desafio depois de esgotar as tentativas e continuar de graça. */
     desafioRepescagem: 0.5,
   },
+  /** Nos pátios gigantes o erro pode estar várias jogadas atrás. */
+  desfazerGigante: 10,
   custo: { desfazer: 25, dica: 40, vagaExtra: 80, tentativas: 100 },
   /** Situações que a dica examina antes de desistir (sem cobrar). */
   buscaDica: 120_000,
 } as const;
 
 export const FASE_LIBERA_ZEN = 15;
+/** Logo depois do tutorial. */
+export const FASE_LIBERA_IMPOSSIVEL = 4;
 export const FASES_POR_BILHETE = 5;
 
 // ---------------------------------------------------------------- animação (ms)

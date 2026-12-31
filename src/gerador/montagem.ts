@@ -70,6 +70,7 @@ function montarPatio(r: Receita, a: Acaso): Encaixe[] | null {
   const total = r.cols * r.lins;
   /** Quantas vans colocadas têm cada célula no caminho. */
   const passagem = new Uint8Array(total);
+  const ocupada = new Uint8Array(total);
   const postas: Encaixe[] = [];
   const presas = new Set<Encaixe>();
   while (postas.length < r.vans) {
@@ -94,7 +95,13 @@ function montarPatio(r: Receita, a: Acaso): Encaixe[] | null {
       }
     }
     const e = melhor!;
-    cabem = cabem.filter((o) => !o.cels.some((c) => e.cels.includes(c)) && !o.caminho.some((c) => e.cels.includes(c)));
+    for (const c of e.cels) ocupada[c] = 1;
+    // Só quem encosta nas células novas pode ter deixado de caber.
+    cabem = cabem.filter((o) => {
+      for (const c of o.cels) if (ocupada[c]) return false;
+      for (const c of o.caminho) if (ocupada[c]) return false;
+      return true;
+    });
     for (const p of postas) if (p.caminho.some((c) => e.cels.includes(c))) presas.add(p);
     for (const c of e.caminho) passagem[c]!++;
     postas.push(e);

@@ -17,7 +17,7 @@ export function telaDesafio(app: App): Tela {
   // Um desafio de outro dia, começado e ainda não pago, pode ser terminado.
   const antigo = x && x.data && x.data !== dia && x.situacao !== 'vitoria' && x.historico.length > 0 && x.data > p.ultimoDesafio ? x : null;
   const aberto = desafioDisponivel(p, dia);
-  if (aberto && !deHoje && !antigo) app.oficina.adiantar({ semente: sementeDesafio(dia), numero: NUMERO_DESAFIO, evitar: [] });
+  if (aberto && !deHoje && !antigo) app.oficina.adiantar({ semente: sementeDesafio(dia), numero: NUMERO_DESAFIO, gigante: 'desafio', evitar: [] });
 
   const comecar = (): void => {
     const y = app.p().partidas.desafio;
@@ -28,8 +28,8 @@ export function telaDesafio(app: App): Tela {
     h('div', { class: 'cartao encomenda' },
       h('p', { class: 'dia' }, porExtenso(dia)),
       svg(`${florSvg(4)}${florSvg(1)}${florSvg(0)}${florSvg(6)}${florSvg(2)}`, 'arranjo'),
-      h('h2', null, aberto ? 'Uma encomenda caprichada' : 'Encomenda entregue'),
-      h('p', null, aberto ? 'Um pátio difícil, igual para todo mundo que jogar hoje.' : 'O prêmio de hoje já é seu. Amanhã chega outra.'),
+      h('h2', null, aberto ? 'Uma encomenda gigante' : 'Encomenda entregue'),
+      h('p', null, aberto ? 'Um pátio enorme, igual para todo mundo que jogar hoje. Dá para parar e continuar depois.' : 'O prêmio de hoje já é seu. Amanhã chega outra.'),
       aberto ? h('ul', { class: 'premios' },
         h('li', null, h('span', null, 'Prêmio'), preco(ECONOMIA.ganho.desafio)),
         h('li', null, h('span', null, 'Sem ajuda'), preco(ECONOMIA.ganho.semAjuda))) : null,

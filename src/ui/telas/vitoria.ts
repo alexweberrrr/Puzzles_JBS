@@ -19,16 +19,16 @@ export function mostrarVitoria(app: App, x: Partida, op: { continuar(): void; in
   const desenho = jornada ? (flor.rara ? `#rara-${flor.tipo}` : `#flor-${flor.tipo}`) : `#flor-${(x.fase.fila[0] ?? 0)}`;
   const linha = (nome: string, n: number): HTMLElement | null => (n > 0 ? h('li', null, h('span', null, nome), preco(n)) : null);
 
-  const continuar = botao(app, op.ensaio ? 'Concluir' : jornada ? `Ir para a fase ${x.numero + 1}` : x.modo === 'zen' ? 'Outro pátio' : 'Voltar ao início', op.continuar, { classe: 'principal grande' });
+  const continuar = botao(app, op.ensaio ? 'Concluir' : jornada ? `Ir para a fase ${x.numero + 1}` : x.modo === 'zen' ? 'Outro pátio' : x.modo === 'impossivel' ? `Ir para o nível ${x.numero + 1}` : 'Voltar ao início', op.continuar, { classe: 'principal grande' });
   continuar.dataset.foco = '';
   const temBilhete = jornada && premio.bilhete && p.bilhetesAbertos < bilhetesGanhos(p);
   const cartao = h('div', { class: 'cartao vitoria' },
     h('div', { class: `buque${flor.rara && jornada ? ' rara' : ''}`, html: `<svg viewBox="0 0 40 40" aria-hidden="true"><use href="${desenho}"/></svg>` }),
-    h('h2', null, op.ensaio ? 'É isso!' : x.modo === 'desafio' ? 'Desafio entregue' : 'Fase vencida'),
+    h('h2', null, op.ensaio ? 'É isso!' : x.modo === 'desafio' ? 'Desafio entregue' : x.modo === 'impossivel' ? 'Era possível, sim' : 'Fase vencida'),
     h('p', null, op.ensaio ? 'Agora é só caprichar no plano.' : FRASES[x.numero % FRASES.length]!),
     jornada ? h('p', { class: 'nota' }, flor.rara ? `Flor rara no jardim: ${NOMES_RARAS[flor.tipo]}.` : `Nova flor no jardim: ${TINTAS[flor.tipo]!.flor}.`) : null,
     soma > 0 && !op.ensaio ? h('ul', { class: 'premios' },
-      linha(x.ritmo === 'chefe' && jornada ? 'Fase especial' : x.modo === 'desafio' ? 'Prêmio do dia' : 'Fase', premio.base), linha('Sem ajuda', premio.semAjuda), linha('Sequência', premio.sequencia),
+      linha(x.ritmo === 'chefe' && jornada ? 'Fase especial' : x.modo === 'desafio' ? 'Prêmio do dia' : x.modo === 'impossivel' ? `Nível ${x.numero}` : 'Fase', premio.base), linha('Sem ajuda', premio.semAjuda), linha('Sequência', premio.sequencia),
       ...(conquistas.length > 2
         ? [linha(`${conquistas.length} conquistas`, soma - premio.total)]
         : conquistas.map((c) => linha(`Conquista: ${c.nome}`, c.premio))),

@@ -3,10 +3,18 @@ import type { Fase } from '../motor/tipos';
 import { DERROTA, VITORIA, VIVO, type Grafo, type Modelo } from './grafo';
 import { chanceDeVitoria, escolhasAleatorio, escolhasCuidadoso, escolhasGuloso } from './robos';
 
-export interface Metricas {
+/** O que se mede em qualquer fase, inclusive nas gigantes. */
+export interface Chances {
   aleatorio: number;
   guloso: number;
   cuidadoso: number;
+  cadeiaMedia: number;
+  cadeiaMax: number;
+  ocupacao: number;
+}
+
+/** O que só o mapa completo permite medir. */
+export interface Metricas extends Chances {
   /** Médias por turno num caminho vencedor típico. */
   jogadasPorTurno: number;
   jogadasQueVencem: number;
@@ -15,11 +23,8 @@ export interface Metricas {
   criticasMin: number;
   /** Quantas jogadas separam o erro da derrota, em média. */
   jogadasAteDerrota: number;
-  cadeiaMedia: number;
-  cadeiaMax: number;
   /** Média da maior sequência de turnos com uma única jogada possível. */
   trechoSemEscolha: number;
-  ocupacao: number;
   situacoes: number;
 }
 

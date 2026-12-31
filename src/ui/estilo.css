@@ -105,9 +105,9 @@ body > .so-leitor { position: fixed; top: 0; left: 0; }
 .jogar-acao { font-weight: 800; font-size: 16px; }
 .presente { background: #fff1c4; border-color: #d99a2b; box-shadow: 0 3px 0 #d99a2b; }
 .presente > span:nth-of-type(2) { flex: 1; text-align: left; }
-.modos { display: grid; grid-template-columns: 1.24fr 1fr; gap: 10px; }
-.modo { position: relative; display: grid; grid-template-columns: 26px 1fr; column-gap: 7px; align-items: center; text-align: left; padding: 9px 9px; min-height: 58px; border-radius: var(--raio); background: var(--papel-2); border: 1.5px solid var(--papel-3); font-weight: 800; line-height: 1.15; letter-spacing: -.01em; }
-.modo .svg { grid-row: span 2; width: 26px; color: var(--folha); }
+.modos { display: grid; grid-template-columns: 1.12fr 1fr .8fr; gap: 8px; }
+.modo { position: relative; display: flex; flex-direction: column; align-items: center; gap: 2px; text-align: center; padding: 8px 4px; min-height: 58px; font-size: 14.5px; border-radius: var(--raio); background: var(--papel-2); border: 1.5px solid var(--papel-3); font-weight: 800; line-height: 1.15; letter-spacing: -.01em; }
+.modo .svg { width: 24px; height: 24px; color: var(--folha); }
 .modo small { font-weight: 600; color: var(--tinta-2); line-height: 1.2; }
 .modo:disabled { background: none; border-style: dashed; } .modo:disabled .svg { color: var(--tinta-2); }
 .modo.novo { border-color: var(--toldo); background: #fbe5d3; } .modo.novo .svg { color: var(--toldo); }
@@ -159,6 +159,11 @@ body > .so-leitor { position: fixed; top: 0; left: 0; }
 .aberta .porta-e, .aberta .porta-d { --porta: -.24; }
 
 .patio-area { flex: 1; min-height: 0; display: grid; place-items: center; position: relative; }
+/* Pátio gigante: rola dentro da própria área; a folga de baixo deixa o botão fora do caminho. */
+.rolo { position: absolute; inset: 0; overflow: auto; display: flex; padding: 9px 9px 60px; touch-action: pan-x pan-y; overscroll-behavior: contain; scrollbar-width: none; }
+.rolo::-webkit-scrollbar { display: none; }
+.rolo .patio { margin: auto; flex: none; }
+.lupa { position: absolute; right: 8px; bottom: 8px; z-index: 6; padding: 6px 14px 6px 10px; min-height: 44px; }
 .patio { --c: 36px; position: relative; width: calc(var(--c) * var(--cols)); height: calc(var(--c) * var(--lins)); border-radius: 6px; outline: 5px solid var(--madeira); outline-offset: 1px; box-shadow: 0 0 0 7.5px var(--madeira-escura), 0 8px 0 6px #0002; overflow: hidden; overflow: clip; }
 /* Pisos: a grade aparece de leve em todos. */
 :where(.patio, .piso) { background-color: #e4d6bd; background-image: linear-gradient(#0000 calc(100% - 1.5px), #b59f7d66 0), linear-gradient(90deg, #0000 calc(100% - 1.5px), #b59f7d66 0); background-size: var(--c) var(--c); }

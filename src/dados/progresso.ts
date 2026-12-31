@@ -5,7 +5,7 @@ import { validarFase } from '../motor/motor';
 
 export const VERSAO_DADOS = 2;
 
-export type Modo = 'jornada' | 'desafio' | 'zen';
+export type Modo = 'jornada' | 'desafio' | 'zen' | 'impossivel';
 export type SituacaoPartida = 'jogando' | 'derrota' | 'semTentativas' | 'vitoria';
 
 export interface Premio {
@@ -60,6 +60,9 @@ export interface Progresso {
   assinaturas: string[];
   partidas: Record<Modo, Partida | null>;
   zenIndice: number;
+  /** Próximo nível do modo Impossível, e quantas vezes ela trocou o pátio dele. */
+  nivelImpossivel: number;
+  varianteImpossivel: number;
   /** Último dia em que cada prêmio diário foi recebido. */
   ultimoPresente: string;
   ultimoDesafio: string;
@@ -85,6 +88,7 @@ export interface Estatisticas {
   vans: number;
   desafios: number;
   zen: number;
+  impossiveis: number;
   desfazer: number;
   dicas: number;
   vagasExtras: number;
@@ -110,8 +114,10 @@ export function progressoNovo(jogador: string): Progresso {
     variante: 0,
     sequencia: 0,
     assinaturas: [],
-    partidas: { jornada: null, desafio: null, zen: null },
+    partidas: { jornada: null, desafio: null, zen: null, impossivel: null },
     zenIndice: 0,
+    nivelImpossivel: 1,
+    varianteImpossivel: 0,
     ultimoPresente: '',
     ultimoDesafio: '',
     bilhetesAbertos: 0,
@@ -120,7 +126,7 @@ export function progressoNovo(jogador: string): Progresso {
     conquistas: [],
     estatisticas: {
       vitorias: 0, chefes: 0, derrotas: 0, semAjuda: 0, dePrimeira: 0, naUltima: 0, melhorSequencia: 0, jogadas: 0,
-      flores: 0, vans: 0, desafios: 0, zen: 0, desfazer: 0, dicas: 0, vagasExtras: 0, moedasGanhas: 0, moedasGastas: 0,
+      flores: 0, vans: 0, desafios: 0, zen: 0, impossiveis: 0, desfazer: 0, dicas: 0, vagasExtras: 0, moedasGanhas: 0, moedasGastas: 0,
     },
     config: { som: true, vibracao: true, musica: false, rapido: false, menosMovimento: false, dificuldade: 'normal' },
     visto: [],
@@ -146,6 +152,26 @@ const texto = (x: unknown, padrao: string): string => (typeof x === 'string' ? x
 const textos = (x: unknown): string[] => (Array.isArray(x) ? x.filter((t): t is string => typeof t === 'string') : []);
 const dia = (x: unknown): string => (typeof x === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(x) ? x : '');
 
+const LADO_MAXIMO = 40;
+const VANS_MAXIMO = 200;
+
+/**
+ * Num pátio gigante o histórico guarda mais de cem situações com mais de cem
+ * vans. As listas de sim ou não viram texto ("0110") só no que vai para o disco.
+ */
+const apertar = (e: Estado): Solto => ({ ...e, fora: bits(e.fora), reveladas: bits(e.reveladas) });
+const bits = (l: boolean[]): string => l.map((b) => (b ? '1' : '0')).join('');
+const soltar = (e: unknown): unknown => {
+  if (!ehObjeto(e)) return e;
+  const lista = (x: unknown): unknown => (typeof x === 'string' ? [...x].map((b) => b === '1') : x);
+  return { ...e, fora: lista(e.fora), reveladas: lista(e.reveladas) };
+};
+/** Forma gravada do progresso; `lerProgresso` entende esta e a antiga. */
+export function paraGuardar(p: Progresso): unknown {
+  const partidas = Object.entries(p.partidas).map(([modo, x]) => [modo, x && { ...x, estado: apertar(x.estado), historico: x.historico.map(apertar) }]);
+  return { ...p, partidas: Object.fromEntries(partidas) };
+}
+
 function estadoValido(e: unknown, fase: Fase): e is Estado {
   if (!ehObjeto(e)) return false;
   const n = fase.vans.length;
@@ -157,11 +183,12 @@ function estadoValido(e: unknown, fase: Fase): e is Estado {
 }
 
 /** Confere a partida inteira; qualquer incoerência devolve `null` e a fase é gerada de novo. */
-function partidaValida(x: unknown, modo: Modo): Partida | null {
-  if (!ehObjeto(x) || !ehObjeto(x.fase)) return null;
+function partidaValida(bruta: unknown, modo: Modo): Partida | null {
+  if (!ehObjeto(bruta) || !ehObjeto(bruta.fase)) return null;
+  const x: Solto = { ...bruta, estado: soltar(bruta.estado), historico: Array.isArray(bruta.historico) ? bruta.historico.map(soltar) : null };
   const f = x.fase as unknown as Fase;
-  const formaOk = Number.isInteger(f.cols) && Number.isInteger(f.lins) && f.cols > 0 && f.lins > 0 && f.cols <= 12 && f.lins <= 14 &&
-    Number.isInteger(f.vagas) && f.vagas >= 1 && f.vagas <= 6 && Array.isArray(f.canteiros) && Array.isArray(f.vans) && f.vans.length > 0 && f.vans.length <= 28 &&
+  const formaOk = Number.isInteger(f.cols) && Number.isInteger(f.lins) && f.cols > 0 && f.lins > 0 && f.cols <= LADO_MAXIMO && f.lins <= LADO_MAXIMO &&
+    Number.isInteger(f.vagas) && f.vagas >= 1 && f.vagas <= 6 && Array.isArray(f.canteiros) && Array.isArray(f.vans) && f.vans.length > 0 && f.vans.length <= VANS_MAXIMO &&
     Array.isArray(f.fila) && f.fila.every((c) => Number.isInteger(c) && c >= 0 && c < 8) && typeof f.visiveis === 'number' &&
     f.vans.every((v) => ehObjeto(v) && [0, 1, 2, 3].includes(v.dir) && [2, 3].includes(v.tam) && Number.isInteger(v.x) && Number.isInteger(v.y) && Number.isInteger(v.cor) && v.cor >= 0 && v.cor < 8);
   if (!formaOk || validarFase(f) !== null || !estadoValido(x.estado, f)) return null;
@@ -216,7 +243,10 @@ export function lerProgresso(x: unknown): Progresso | null {
     jornada: partidaValida(partidas.jornada, 'jornada'),
     desafio: partidaValida(partidas.desafio, 'desafio'),
     zen: partidaValida(partidas.zen, 'zen'),
+    impossivel: partidaValida(partidas.impossivel, 'impossivel'),
   };
+  p.nivelImpossivel = inteiro(d.nivelImpossivel, 1, 1);
+  p.varianteImpossivel = inteiro(d.varianteImpossivel, 0);
   p.zenIndice = inteiro(d.zenIndice, 0);
   p.ultimoPresente = dia(d.ultimoPresente);
   p.ultimoDesafio = dia(d.ultimoDesafio);

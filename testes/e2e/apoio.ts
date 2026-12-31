@@ -1,7 +1,7 @@
 import { test as base, expect, type Page } from '@playwright/test';
 import { abrir, embalar } from '../../src/dados/envelope';
 import { progressoNovo, type Modo, type Partida, type Progresso } from '../../src/dados/progresso';
-import { conferirConquistas } from '../../src/economia/acoes';
+import { conferirConquistas, tocar as jogarNaPartida } from '../../src/economia/acoes';
 import { jogadasValidas, jogar } from '../../src/motor/motor';
 import { resolver } from '../../src/gerador/solucionador';
 
@@ -35,7 +35,7 @@ export const partida = async (page: Page, modo: Modo = 'jornada', perfil = 'real
 export async function abrirCom(page: Page, muda: Partial<Progresso> = {}): Promise<void> {
   const p: Progresso = {
     ...progressoNovo('e2e'),
-    visto: ['abertura', 'instalar', 'tut-1', 'tut-2', 'tut-3', 'tut-4', 'nov-oculta', 'nov-trancada', 'nov-neblina', 'nov-chefe', 'nov-canteiro'],
+    visto: ['abertura', 'instalar', 'tut-1', 'tut-2', 'tut-3', 'tut-4', 'nov-oculta', 'nov-trancada', 'nov-neblina', 'nov-chefe', 'nov-canteiro', 'nov-gigante'],
     ...muda,
   };
   // Conquistas que esse progresso já teria: marcadas sem pagar, para as contas dos testes fecharem.
@@ -60,6 +60,9 @@ export async function tocar(page: Page, id: number, modo: Modo = 'jornada', perf
   await expect(async () => {
     const entendi = page.locator('.balao button');
     if (await entendi.isVisible()) await entendi.click();
+    // Num pátio gigante visto de longe, primeiro chega perto.
+    const perto = page.getByRole('button', { name: 'Aproximar', exact: true });
+    if (await perto.isVisible()) await perto.click();
     await page.locator(`[data-van="${id}"]`).click({ timeout: 1000 });
   }).toPass({ timeout: 15_000 });
   await expect.poll(async () => { const x = await partida(page, modo, perfil); return x.historico.length > antes || x.situacao !== 'jogando'; }).toBe(true);
@@ -74,6 +77,21 @@ export function solucao(x: Partida): number[] {
 export async function vencer(page: Page, modo: Modo = 'jornada', perfil = 'real'): Promise<void> {
   for (const v of solucao(await partida(page, modo, perfil))) await tocar(page, v, modo, perfil);
   await expect(page.locator('.vitoria')).toBeVisible();
+}
+
+/** Joga pelo motor até sobrarem `sobram` jogadas e reabre: um pátio gigante inteiro pela tela levaria minutos. */
+export async function pularQuaseTudo(page: Page, modo: Modo, sobram: number): Promise<number[]> {
+  const bruto = JSON.parse((await page.evaluate(() => localStorage.getItem('jbs:real')))!) as { ordem: number };
+  let p = abrir(bruto)!.p;
+  const s = solucao(p.partidas[modo]!);
+  for (const v of s.slice(0, -sobram)) {
+    const r = jogarNaPartida(p, modo, v);
+    if (!r.ok) throw new Error(`recusada: ${v}`);
+    p = r.p;
+  }
+  await page.evaluate((v) => localStorage.setItem('jbs:real', v), JSON.stringify(embalar(p, bruto.ordem + 1000)));
+  await page.reload();
+  return s.slice(-sobram);
 }
 
 /** Uma sequência que perde, achada por busca no próprio motor. */

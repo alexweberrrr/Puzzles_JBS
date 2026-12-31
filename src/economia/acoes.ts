@@ -3,8 +3,9 @@
  * devolvem outro. Prêmio, moedas e fim de partida mudam juntos, então um único
  * salvamento nunca deixa algo pela metade.
  */
-import { ECONOMIA, FASES_POR_BILHETE, FASE_LIBERA_ZEN, type Dificuldade } from '../config/balanceamento';
+import { ECONOMIA, FASES_POR_BILHETE, FASE_LIBERA_IMPOSSIVEL, FASE_LIBERA_ZEN, type Dificuldade } from '../config/balanceamento';
 import type { Modo, Partida, Premio, Progresso, TipoItem } from '../dados/progresso';
+import type { Chances } from '../gerador/avaliacao';
 import type { FaseGerada } from '../gerador/gerar';
 import { ehChefe } from '../gerador/perfil';
 import type { Evento, Recusa } from '../motor/tipos';
@@ -29,14 +30,15 @@ const ganhar = (p: Progresso, n: number): Progresso => comStats({ ...p, moedas: 
 const gastar = (p: Progresso, n: number): Progresso => comStats({ ...p, moedas: p.moedas - n }, { moedasGastas: n });
 
 /** No zen as ajudas são livres; nos outros modos, custam moedas. */
-export const custo = (modo: Modo, qual: keyof typeof ECONOMIA.custo): number => (modo === 'zen' ? 0 : ECONOMIA.custo[qual]);
+export const custo = (modo: Modo, qual: keyof typeof ECONOMIA.custo): number => 
+  (modo === 'zen' ? 0 : qual === 'desfazer' && (modo === 'desafio' || modo === 'impossivel') ? ECONOMIA.desfazerGigante : ECONOMIA.custo[qual]);
 
 // ---------------------------------------------------------------- partidas
 
-export function comecarPartida(p: Progresso, modo: Modo, g: FaseGerada, numero: number, data: string | null = null): Progresso {
+export function comecarPartida(p: Progresso, modo: Modo, g: FaseGerada<Chances>, numero: number, data: string | null = null): Progresso {
   const x: Partida = {
     modo, numero, data,
-    variante: modo === 'jornada' ? p.variante : modo === 'zen' ? p.zenIndice : 0,
+    variante: modo === 'jornada' ? p.variante : modo === 'zen' ? p.zenIndice : modo === 'impossivel' ? p.varianteImpossivel : 0,
     fase: g.fase,
     assinatura: g.assinatura,
     medidas: { ...g.metricas },
@@ -66,6 +68,10 @@ function premiar(p: Progresso, x: Partida): Premio {
     const base = Math.round(g.desafio * (x.repescagem ? g.desafioRepescagem : 1));
     const semAjuda = x.usouAjuda ? 0 : g.semAjuda;
     return { ...nada, base, semAjuda, total: base + semAjuda };
+  }
+  if (x.modo === 'impossivel') {
+    const semAjuda = x.usouAjuda ? 0 : g.semAjuda;
+    return { ...nada, base: g.impossivel, semAjuda, total: g.impossivel + semAjuda };
   }
   const base = ehChefe(x.numero) ? g.chefe : g.fase;
   const semAjuda = x.usouAjuda ? 0 : g.semAjuda;
@@ -97,6 +103,7 @@ function vencer(p: Progresso, x: Partida): Progresso {
     if (premio.total === 0) return r;
     return comStats({ ...r, ultimoDesafio: x.data! }, { desafios: 1 });
   }
+  if (x.modo === 'impossivel') return comStats({ ...r, nivelImpossivel: x.numero + 1, varianteImpossivel: 0 }, { impossiveis: 1 });
   const sequencia = r.sequencia + 1;
   r = comStats({ ...r, fase: x.numero + 1, variante: 0, sequencia }, { chefes: ehChefe(x.numero) ? 1 : 0 });
   r.estatisticas.melhorSequencia = Math.max(r.estatisticas.melhorSequencia, sequencia);
@@ -187,9 +194,10 @@ export function comprarTentativas(p: Progresso, modo: Modo): Resposta {
   return ok(comPartida(q, modo, { ...x, tentativas: ECONOMIA.tentativas, situacao: 'jogando' }));
 }
 
-/** Jornada sem tentativas: troca por outra fase da mesma dificuldade e zera a sequência. */
-export function trocarFase(p: Progresso): Resposta {
-  if (p.partidas.jornada?.situacao !== 'semTentativas') return nao('indisponivel');
+/** Sem tentativas: troca por outra fase da mesma dificuldade. Na Jornada, zera a sequência. */
+export function trocarFase(p: Progresso, modo: 'jornada' | 'impossivel' = 'jornada'): Resposta {
+  if (p.partidas[modo]?.situacao !== 'semTentativas') return nao('indisponivel');
+  if (modo === 'impossivel') return ok(comPartida({ ...p, varianteImpossivel: p.varianteImpossivel + 1 }, modo, null));
   return ok(comPartida({ ...p, variante: p.variante + 1, sequencia: 0 }, 'jornada', null));
 }
 
@@ -234,6 +242,7 @@ export const descartarPartida = (p: Progresso, modo: Modo): Progresso => comPart
 /** Datas só andam para a frente: voltar o relógio não repete prêmio. */
 export const presenteDisponivel = (p: Progresso, hoje: string): boolean => hoje > p.ultimoPresente;
 export const desafioDisponivel = (p: Progresso, hoje: string): boolean => hoje > p.ultimoDesafio;
+export const impossivelLiberado = (p: Progresso): boolean => p.fase >= FASE_LIBERA_IMPOSSIVEL;
 export const zenLiberado = (p: Progresso): boolean => p.fase >= FASE_LIBERA_ZEN;
 
 /**

@@ -17,6 +17,7 @@ const NOVIDADES: Record<string, { titulo: string; texto: string; arte: () => str
   trancada: { titulo: 'Van com cadeado', texto: 'O número diz quantas vans ainda precisam partir antes de ela abrir. Conte com isso no plano.', arte: () => van({ faltam: 3 }) },
   neblina: { titulo: 'Fila encoberta', texto: 'Hoje só dá para ver as próximas flores. As outras vão aparecendo conforme a fila anda.', arte: () => `<span class="tres">${florSvg(1)}${florSvg(6)}${florSvg(2)}<b>?</b></span>` },
   chefe: { titulo: 'Fase especial', texto: 'A cada 10 fases vem um pátio bem mais difícil. Ele paga 60 moedas e planta uma flor rara no jardim.', arte: () => '<svg viewBox="0 0 40 40"><use href="#rara-0"/></svg>' },
+  gigante: { titulo: 'Pátio gigante', texto: 'Toque num ponto do pátio para chegar perto e arraste para andar por ele. “Ver tudo” mostra o pátio inteiro. Aqui, desfazer custa menos.', arte: () => van({ cor: 1, tam: 3 }) },
   canteiro: { titulo: 'Pátio com canteiros', texto: 'Os canteiros ficam no lugar. Nenhuma van estaciona nem passa por cima deles.', arte: () => `<span class="tres">${florSvg(3)}${florSvg(5)}${florSvg(0)}</span>` },
 };
 
@@ -58,7 +59,7 @@ export function guiar(app: App, ctx: Contexto, x: Partida, alvos: Alvos): Guia {
   const marcar = (id: string): void => { if (!ctx.ensaio) app.marcarVisto(id); };
 
   // Novidades: um cartão por vez, na primeira partida em que cada uma aparece.
-  const novas = [...(x.ritmo === 'chefe' && x.modo === 'jornada' ? ['chefe'] : []), ...x.mecanicas, ...(x.fase.canteiros.length ? ['canteiro'] : [])].filter((m) => !visto(`nov-${m}`));
+  const novas = [...(x.ritmo === 'chefe' && x.modo === 'jornada' ? ['chefe'] : []), ...(x.fase.cols > 12 ? ['gigante'] : []), ...x.mecanicas, ...(x.fase.canteiros.length ? ['canteiro'] : [])].filter((m) => !visto(`nov-${m}`));
   const cartao = (i: number): void => {
     const m = novas[i];
     if (!m || !vivo) return;

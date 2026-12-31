@@ -1,6 +1,6 @@
 /** Backup em texto: `JBS1.` + dados comprimidos em base64 + conferência. */
 import { hashTexto } from '../gerador/aleatorio';
-import { lerProgresso, type Progresso } from './progresso';
+import { lerProgresso, paraGuardar, type Progresso } from './progresso';
 
 const paraBase64 = (b: Uint8Array): string => {
   let s = '';
@@ -17,7 +17,7 @@ async function passar(b: Uint8Array<ArrayBuffer>, t: GenericTransformStream): Pr
 }
 
 export async function exportar(p: Progresso): Promise<string> {
-  const cru = new TextEncoder().encode(JSON.stringify(p));
+  const cru = new TextEncoder().encode(JSON.stringify(paraGuardar(p)));
   // z = comprimido; t = texto puro, para navegadores antigos.
   const corpo = typeof CompressionStream === 'undefined'
     ? `t${paraBase64(cru)}`
