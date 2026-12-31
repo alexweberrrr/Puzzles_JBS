@@ -136,8 +136,8 @@ test('bilhete: abre com envelope a cada 5 fases e fica no álbum', async ({ page
   await expect(page.locator('.papel-carta')).toBeVisible();
 });
 
-test('depois dos 20 bilhetes vem flor rara, sem bilhete repetido', async ({ page }) => {
-  await abrirCom(page, { fase: 105, bilhetesAbertos: 20 });
+test('depois do último bilhete vem flor rara, sem bilhete repetido', async ({ page }) => {
+  await abrirCom(page, { fase: (BILHETES.length + 1) * 5, bilhetesAbertos: BILHETES.length });
   await jogarFase(page);
   await vencer(page);
   await expect(page.locator('.vitoria')).toContainText('Flor rara');

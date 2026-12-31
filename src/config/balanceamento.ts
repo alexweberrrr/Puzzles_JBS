@@ -137,7 +137,7 @@ export const FASES_POR_BILHETE = 5;
 
 export const TEMPO = {
   /** Teto de toda a animação de uma jogada, para nunca esperar mais de 1 s. */
-  jogadaMax: 950,
+  jogadaMax: 880,
   sair: 260,
   estacionar: 200,
   flor: 90,

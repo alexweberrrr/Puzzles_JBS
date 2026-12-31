@@ -17,8 +17,28 @@
 - Os valores iniciais do pedido foram mantidos. Na simulação (`npm run economia`), quem usa todas as ajudas fica com 250 a 500 moedas se erra muito e perto de 1.300 na fase 50 se joga com atenção. A loja inteira custa 4.680, então ajuda e enfeite competem entre si.
 - **Desafio do dia sem tentativas:** como a data define a fase, não dá para trocar por outra. Ela compra 3 ou continua de graça por metade do prêmio.
 - **Zen:** todas as ajudas são livres, já que não há moedas em jogo.
-- **Relógio:** presente e desafio só valem para uma data maior que a última recebida. Voltar o relógio não repete prêmio; adiantar rende um prêmio, mas depois bloqueia até a data real alcançar.
+- **Relógio:** presente e desafio só valem para uma data maior que a última recebida. Voltar o relógio não repete prêmio. Se ele esteve adiantado mais de um dia, a data guardada volta para hoje, para os prêmios não sumirem por meses. Sem servidor não há como impedir quem adianta o relógio de propósito; como não há dinheiro real, é aceitável.
 
 ## Salvamento
 - Duas cópias alternadas em IndexedDB e um espelho imediato em `localStorage`. O espelho existe porque o IndexedDB é assíncrono e poderia perder o último toque se o app fechasse no mesmo instante.
 - Prêmio, moedas e avanço de fase são gravados na mesma mudança que a jogada vencedora.
+- Se o espelho estiver ausente ou estragado, todas as cópias são refeitas a partir da melhor na abertura.
+- **Uma aba por vez.** Abrir o jogo em outra janela pausa a anterior, que para de gravar.
+- O código de backup (`JBS1.…`) é comprimido e tem soma de verificação. Trazer um código substitui o progresso atual, depois de mostrar os dois lado a lado.
+
+## Modos e presente
+- O desafio do dia abre na fase 4, depois do tutorial, e é o mesmo para qualquer pessoa na mesma data.
+- O zen usa a dificuldade de respiro da faixa em que ela está.
+- Conquistas ganhas ao vencer aparecem no cartão de vitória, para nenhum aviso cobrir a fila.
+- O perfil de teste fica em `sessionStorage`: ao fechar o app, volta sozinho para o progresso real.
+
+## Interface
+- DOM, SVG e CSS, sem framework nem canvas: dá acessibilidade de graça e o pacote inicial ficou perto de 50 kB comprimidos, mais as fontes.
+- Toques durante a animação entram numa fila de até 3. A animação inteira de uma jogada dura no máximo 0,88 s, ou metade no modo rápido.
+- A versão nova do app espera: só oferece “Atualizar” na tela inicial.
+- Fontes livres (licença OFL) empacotadas no app: Caprasimo, Nunito e Caveat.
+
+## Testes e publicação
+- Os testes de ponta a ponta rodam no build de verdade, em subpasta, e tocam na tela. As respostas certas vêm do solucionador do projeto; o jogo não tem atalho para testes.
+- O teste jogador da revisão perdeu 6 vezes na fase 7 e 10 seguidas na 10 e na 64 jogando só pela cor da fila, o que confirma que planejar é necessário.
+- No GitHub, um teste pode repetir até 2 vezes por oscilação da máquina. Localmente, nenhuma repetição.

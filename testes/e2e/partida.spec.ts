@@ -177,3 +177,36 @@ test('modo zen: sem moedas, sem tentativas e fora da Jornada', async ({ page }) 
   await texto(page, 'Outro pátio').click();
   await prontaParaJogar(page);
 });
+
+test('jornada da fase 10 à 13: chefe, bilhete e a primeira van embrulhada', async ({ page }) => {
+  await abrirCom(page, { fase: 10, visto: ['abertura', 'instalar'], config: { som: true, vibracao: true, musica: true, rapido: true, menosMovimento: false } });
+  await jogarFase(page);
+  const cartao = async (titulo: string): Promise<void> => {
+    await expect(page.locator('.cartao-novidade h2')).toHaveText(titulo);
+    await texto(page, 'Entendi').click();
+  };
+  await cartao('Fase especial');
+  for (const n of [10, 11, 12]) {
+    if (n === 12) {
+      await cartao('Van embrulhada');
+      expect((await partida(page)).mecanicas).toContain('oculta');
+    }
+    await vencer(page);
+    await texto(page, `Ir para a fase ${n + 1}`).click();
+    await expect(page.locator('h1')).toHaveText(`Fase ${n + 1}`);
+    await prontaParaJogar(page);
+  }
+  // A explicação aparece uma vez só.
+  await page.waitForTimeout(500);
+  await expect(page.locator('.cartao-novidade')).toHaveCount(0);
+});
+
+for (const fase of [64, 70, 128]) {
+  test(`fase ${fase} vencida pela tela, sem ajuda`, async ({ page }) => {
+    await abrirCom(page, { fase, config: { som: true, vibracao: true, musica: false, rapido: true, menosMovimento: false } });
+    await jogarFase(page);
+    await vencer(page);
+    expect((await salvo(page)).fase).toBe(fase + 1);
+    expect((await partida(page)).premio!.semAjuda).toBe(10);
+  });
+}

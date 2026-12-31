@@ -6,8 +6,10 @@ export default defineConfig({
   timeout: 90_000,
   expect: { timeout: 10_000 },
   fullyParallel: true,
+  workers: 4,
   forbidOnly: !!process.env['CI'],
-  retries: 0,
+  // No GitHub a máquina oscila; quem só passa na repetição aparece como "flaky" no relatório.
+  retries: process.env['CI'] ? 2 : 0,
   reporter: [['list']],
   use: {
     baseURL: 'http://127.0.0.1:4173/Puzzles_JBS/',

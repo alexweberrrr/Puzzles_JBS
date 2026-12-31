@@ -22,12 +22,14 @@ export function floricultura(estilo: string, pintura: string): string {
     const y = 26 + Math.sin((i / 8) * Math.PI) * 17;
     return `<circle cx="${x}" cy="${y + 5}" r="9" fill="#ffe9a8" opacity=".28"/><circle cx="${x}" cy="${y + 5}" r="3.4" fill="#fff2c4"/>`;
   }).join('');
-  return `<svg viewBox="0 0 360 352" class="cenario" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+  return `<svg viewBox="0 -170 360 522" class="cenario" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
 <defs>
 <linearGradient id="parede" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f3dcb6"/><stop offset="1" stop-color="#e5bf8e"/></linearGradient>
 <linearGradient id="vitrine" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe7ae"/><stop offset="1" stop-color="#fbc77f"/></linearGradient>
 <linearGradient id="chao" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d9b48c"/><stop offset="1" stop-color="#b98a68"/></linearGradient>
 </defs>
+<circle cx="282" cy="-6" r="58" fill="#ffe3a3" opacity=".3"/><circle cx="282" cy="-6" r="36" fill="#ffe9b8" opacity=".75"/>
+<path d="M30,-28q2,-15 18,-14q8,-14 24,-7q16,-5 20,9q14,0 14,12zM196,30q2,-12 15,-11q8,-11 20,-5q13,-3 16,7q11,0 11,9z" fill="#fff4e2" opacity=".5"/>
 <path d="M0,250V120l22,-12v-26h34v10l18,-10v170zM360,250V104l-26,-14V70h-30v14l-24,-10v176z" fill="#a35f6d" opacity=".5"/>
 <path d="M12,130h10v14H12zM34,120h10v14H34zM34,146h10v14H34zM324,108h10v14h-10zM342,118h10v14h-10zM324,134h10v14h-10z" fill="#ffdf9a" opacity=".8"/>
 <rect y="262" width="360" height="92" fill="url(#chao)"/>

@@ -182,7 +182,7 @@ export function telaJogo(app: App, arg?: unknown): Tela {
     for (let i = 0; i < vis.length;) {
       let j = i;
       while (vis[j] === vis[i] && j < vis.length) j++;
-      grupos.push(`${j - i} ${nomeFlores(vis[i]!, j - i)}`);
+      grupos.push(`${j - i} ${nomeFlores(vis[i]!, j - i)} de van ${TINTAS[vis[i]!]!.nome}`);
       i = j;
     }
     return `Fila: ${grupos.join(', ')}. Restam ${x.fase.fila.length - x.estado.pos}. Toque para ver a fila.`;
@@ -544,7 +544,7 @@ export function telaJogo(app: App, arg?: unknown): Tela {
       h('h2', { tabindex: '-1', 'data-foco': true }, x.estado.motivo === 'presas' ? 'Ninguém consegue sair' : 'As vagas lotaram'),
       h('p', null, x.estado.motivo === 'presas'
         ? 'Só restaram vans trancadas ou presas, e a fila parou.'
-        : `A próxima flor é ${nomeFlores(x.fase.fila[x.estado.pos]!, 1)} e nenhuma van dessa cor está na doca.`),
+        : `Falta uma van ${TINTAS[x.fase.fila[x.estado.pos]!]!.nome} na doca para receber a próxima flor.`),
       h('div', { class: 'coluna opcoes' },
         botao(app, 'Voltar uma jogada', () => { if (p.moedas >= c('desfazer')) app.fecharJanela(); desfazer(); }, { classe: 'principal', icone: 'desfazer', ...(c('desfazer') ? { preco: c('desfazer') } : {}) }),
         ajudaVaga ? botao(app, 'Abrir uma vaga', () => { if (p.moedas >= c('vagaExtra')) app.fecharJanela(); usar(A.comprarVagaExtra(ctx.p(), modo), app.som.estacionar); }, { classe: 'principal', icone: 'vaga', ...(c('vagaExtra') ? { preco: c('vagaExtra') } : {}) }) : null,

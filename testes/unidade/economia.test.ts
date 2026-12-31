@@ -187,7 +187,8 @@ describe('prêmios diários e relógio', () => {
 
 describe('bilhetes', () => {
   it('um a cada 5 fases, até acabarem; depois, flor rara', () => {
-    expect(BILHETES).toHaveLength(20);
+    // A quantidade é livre: quem edita os textos pode tirar ou acrescentar.
+    expect(BILHETES.length).toBeGreaterThan(0);
     let p: Progresso = { ...progressoNovo('a'), fase: 5 };
     expect(A.abrirBilhete(p).ok).toBe(false);
     p = certo(A.abrirBilhete({ ...p, fase: 6 }));
