@@ -196,3 +196,49 @@ export function cadeiasGrandes(m: ModeloGrande): { media: number; max: number } 
   }
   return { media: prof.reduce((s, x) => s + x, 0) / m.n, max: Math.max(...prof) };
 }
+
+/**
+ * Busca em feixe: avança todas as partidas juntas e, a cada jogada, só guarda as
+ * `largura` situações mais promissoras. Acha saídas que o cuidadoso não vê.
+ */
+export function buscarEmFeixe(m: ModeloGrande, inicio: Lance, largura: number): number[] | null {
+  interface Ponta { l: Lance; de: Ponta | null; v: number; nota: number }
+  let frente: Ponta[] = [{ l: inicio, de: null, v: -1, nota: 0 }];
+  while (frente.length) {
+    const novas = new Map<number, Ponta>();
+    for (const p of frente) {
+      for (const v of movimentosDe(m, p.l)) {
+        const l = jogarLance(m, p.l, v);
+        if (venceu(m, l)) {
+          const r = [v];
+          for (let q: Ponta | null = p; q && q.v >= 0; q = q.de) r.push(q.v);
+          return r.reverse();
+        }
+        if (perdeu(m, l)) continue;
+        const nota = notaDoFeixe(m, l);
+        // Quem está fora determina até onde a fila andou: mesmas vans fora, mesma situação para a busca.
+        const k = espalhar(l.fora) * 1024 + l.pos;
+        if (!novas.has(k)) novas.set(k, { l, de: p, v, nota });
+      }
+    }
+    frente = [...novas.values()].sort((a, b) => b.nota - a.nota).slice(0, largura);
+  }
+  return null;
+}
+
+const espalhar = (fora: Uint8Array): number => {
+  let s = 2166136261;
+  for (const f of fora) s = Math.imul(s ^ (f + 1), 16777619);
+  return s >>> 0;
+};
+
+/** Todas as situações do feixe têm o mesmo número de jogadas: melhor é quem escoou mais flores e abriu mais caminhos. */
+function notaDoFeixe(m: ModeloGrande, l: Lance): number {
+  // Quantas flores à frente têm van solta ou estacionada para receber.
+  const cabe = new Int16Array(16);
+  l.ids.forEach((id, k) => { cabe[m.cores[id]!]! += m.cap[id]! - l.flores[k]!; });
+  for (const v of l.soltas) if (l.partidas >= m.tranca[v]!) cabe[m.cores[v]!]! += m.cap[v]!;
+  let alcance = 0;
+  for (let p = l.pos; p < m.fila.length && alcance < 40; p++, alcance++) if (--cabe[m.fila[p]!]! < 0) break;
+  return l.pos - l.ids.length * 3 + alcance * 0.35 + l.soltas.length * 0.4;
+}

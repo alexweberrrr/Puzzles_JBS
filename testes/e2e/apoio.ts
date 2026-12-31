@@ -3,7 +3,7 @@ import { abrir, embalar } from '../../src/dados/envelope';
 import { progressoNovo, type Modo, type Partida, type Progresso } from '../../src/dados/progresso';
 import { conferirConquistas, tocar as jogarNaPartida } from '../../src/economia/acoes';
 import { jogadasValidas, jogar } from '../../src/motor/motor';
-import { resolver } from '../../src/gerador/solucionador';
+import { resolver, seguirSolucao } from '../../src/gerador/solucionador';
 
 export { expect };
 
@@ -70,6 +70,8 @@ export async function tocar(page: Page, id: number, modo: Modo = 'jornada', perf
 }
 
 export function solucao(x: Partida): number[] {
+  const guardada = seguirSolucao(x.fase, x.estado, x.solucao);
+  if (guardada) return guardada;
   const r = resolver(x.fase, x.estado, 3_000_000);
   if (r.tipo !== 'solucao') throw new Error(`sem solução: ${r.tipo}`);
   return r.jogadas;

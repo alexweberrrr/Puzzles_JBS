@@ -15,8 +15,9 @@
 | 11. Escolha de dificuldade (tutorial e Ajustes) | publicado |
 | 12. Menos camadas gráficas (imagem corrompida num celular) | publicado; falta confirmar no aparelho |
 | 13. Pátios gigantes: modo Impossível e desafio de 25x25 a 35x35 | publicado |
+| 14. Impossível muito mais difícil, com dica pela solução provada | pronto; falta o merge |
 
-**Próximo passo (só o dono do repositório pode):** confirmar se a imagem corrompida sumiu no celular em que falhou.
+**Próximo passo (só o dono do repositório pode):** merge do pull request 5 e confirmar se a imagem corrompida sumiu no celular em que falhou.
 
 ## Conferido
 - Testes unitários e de ponta a ponta: `npm test` e `npm run test:e2e`.

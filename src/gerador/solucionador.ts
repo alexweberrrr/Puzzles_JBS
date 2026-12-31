@@ -2,9 +2,9 @@
 import type { Estado, Fase } from '../motor/tipos';
 import { aplicar, chave, criarModelo, situacao, movimentos, DERROTA, VITORIA, type No, type Modelo } from './grafo';
 import { estadoInicial, jogar } from '../motor/motor';
-import { GIGANTES } from '../config/balanceamento';
+import { ECONOMIA, GIGANTES } from '../config/balanceamento';
 import { criarAcaso } from './aleatorio';
-import { LIMITE_EXATO, criarModeloGrande, cuidadoso, guiadas, jogadasDaPartida, jogarLance, lanceDe, perdeu, venceu, type Lance } from './grande';
+import { LIMITE_EXATO, buscarEmFeixe, criarModeloGrande, cuidadoso, guiadas, jogadasDaPartida, jogarLance, lanceDe, perdeu, venceu, type Lance } from './grande';
 
 export type RespostaBusca =
   | { tipo: 'solucao'; jogadas: number[] }
@@ -29,7 +29,7 @@ function ordenar(m: Modelo, no: No, ms: number[]): number[] {
 
 /**
  * Num gigante não dá para ver tudo: primeiro uma busca curta, que prova os becos
- * próximos; depois, partidas imaginadas pelo robô cuidadoso até uma vencer.
+ * próximos; depois, uma busca em feixe; por fim, partidas do robô cuidadoso.
  */
 function resolverGrande(fase: Fase, e: Estado, limite: number): RespostaBusca {
   const m = criarModeloGrande(fase, e.vagas.length);
@@ -59,6 +59,10 @@ function resolverGrande(fase: Fase, e: Estado, limite: number): RespostaBusca {
   const r = buscar(inicio);
   if (r) return { tipo: 'solucao', jogadas: caminho };
   if (r === false) return { tipo: 'sem-solucao' };
+  for (const largura of GIGANTES.feixeDica) {
+    const j = limite >= ECONOMIA.buscaDica && buscarEmFeixe(m, inicio, largura);
+    if (j) return { tipo: 'solucao', jogadas: j };
+  }
   const a = criarAcaso(`dica:${fase.semente}:${e.jogadas}`);
   for (let i = 0; i < Math.min(GIGANTES.buscaDica, limite / 500); i++) {
     const j = jogadasDaPartida(m, inicio, cuidadoso, a);
@@ -99,6 +103,24 @@ export function resolver(fase: Fase, e: Estado, limite = 200_000): RespostaBusca
   };
   if (buscar(noDoEstado(e))) return { tipo: 'solucao', jogadas: caminho };
   return estourou ? { tipo: 'inconclusiva' } : { tipo: 'sem-solucao' };
+}
+
+/** Continua a solução provada na montagem a partir daqui, em outra ordem se já saíram algumas. Só vale se vencer no motor. */
+export function seguirSolucao(fase: Fase, e: Estado, solucao: readonly number[]): number[] | null {
+  const resto = solucao.filter((v) => !e.fora[v]);
+  let x = e;
+  for (const v of resto) {
+    const r = jogar(fase, x, v);
+    if (!r.ok) return null;
+    x = r.estado;
+  }
+  return resto.length && x.resultado === 'vitoria' ? resto : null;
+}
+
+/** Quantas jogadas desfazer para voltar ao caminho provado; `null` se não há como. */
+export function voltasAteSaida(fase: Fase, historico: readonly Estado[], solucao: readonly number[]): number | null {
+  for (let n = 1; n <= historico.length; n++) if (seguirSolucao(fase, historico[historico.length - n]!, solucao)) return n;
+  return null;
 }
 
 /** Reproduz uma sequência no motor real e diz se ela vence sem ajuda. */

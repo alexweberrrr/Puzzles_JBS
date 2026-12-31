@@ -7,10 +7,11 @@ import * as A from '../../src/economia/acoes';
 import { criarAcaso } from '../../src/gerador/aleatorio';
 import { gerarFase, sementeDesafio, sementeImpossivel, type FaseGerada } from '../../src/gerador/gerar';
 import { perfilGigante } from '../../src/gerador/gigantes';
-import { criarModeloGrande, jogarLance, lanceInicial, movimentosDe, perdeu, venceu } from '../../src/gerador/grande';
-import { resolver, venceNoMotor } from '../../src/gerador/solucionador';
+import { buscarEmFeixe, criarModeloGrande, cuidadoso, guloso, jogarLance, lanceInicial, movimentosDe, partida, perdeu, venceu } from '../../src/gerador/grande';
+import { resolver, seguirSolucao, venceNoMotor, voltasAteSaida } from '../../src/gerador/solucionador';
 import type { Chances } from '../../src/gerador/avaliacao';
 import { estadoInicial, jogadasValidas, jogar, validarFase } from '../../src/motor/motor';
+import type { Estado } from '../../src/motor/tipos';
 import { gerada, jogarLista } from './util';
 
 const nivel = (n: number, jogador = 'ana'): FaseGerada<Chances> => gerarFase({ semente: sementeImpossivel(jogador, n, 0), numero: n, gigante: 'impossivel' });
@@ -73,15 +74,54 @@ describe('pátios gigantes', () => {
     }
     expect(passos).toBeGreaterThan(200);
   });
+  it('Impossível: robôs que planejam quase nunca vencem, e a partida completa tem solução', () => {
+    const a = criarAcaso('novos sorteios');
+    let vitorias = 0;
+    const l = [N1, ...[2, 4, 7, 13].map((n) => nivel(n, 'bia'))];
+    for (const g of l) {
+      expect(venceNoMotor(g.fase, g.solucao)).toBe(true);
+      expect(g.fase.vagas).toBeLessThanOrEqual(4);
+      const m = criarModeloGrande(g.fase);
+      expect(buscarEmFeixe(m, lanceInicial(m), 20)).toBeNull();
+      for (let i = 0; i < 30; i++) {
+        expect(partida(m, guloso, a)).toBeLessThan(m.n);
+        if (partida(m, cuidadoso, a) === m.n) vitorias++;
+      }
+    }
+    expect(vitorias / (30 * l.length)).toBeLessThan(0.1);
+  });
+  it('fora do caminho, diz quantas jogadas voltar para vencer com certeza', () => {
+    const f = N1.fase;
+    let e = estadoInicial(f);
+    const historico: Estado[] = [];
+    const anda = (v: number): void => { const r = jogar(f, e, v); if (!r.ok) throw new Error('recusada'); historico.push(e); e = r.estado; };
+    for (const v of N1.solucao.slice(0, 5)) anda(v);
+    while (e.resultado === 'jogando') anda(jogadasValidas(f, e).at(-1)!);
+    expect(seguirSolucao(f, e, N1.solucao)).toBeNull();
+    const n = voltasAteSaida(f, historico, N1.solucao)!;
+    expect(n).toBeGreaterThan(0);
+    const volta = historico[historico.length - n]!;
+    let x = volta;
+    for (const v of seguirSolucao(f, volta, N1.solucao)!) { const r = jogar(f, x, v); if (!r.ok) throw new Error('recusada'); x = r.estado; }
+    expect(x.resultado).toBe('vitoria');
+  });
   it('a dica acha uma saída que vence, no começo e no meio, e reconhece um beco', () => {
     for (const g of [N1, DIA]) {
       let e = estadoInicial(g.fase);
       for (const corte of [0, 20]) {
         for (const v of g.solucao.slice(e.jogadas, corte)) { const r = jogar(g.fase, e, v); if (r.ok) e = r.estado; }
         const d = resolver(g.fase, e, ECONOMIA.buscaDica);
-        if (d.tipo !== 'solucao') throw new Error(d.tipo);
+        // A busca cega pode não achar, mas nunca pode mentir. O caminho provado sempre existe.
+        expect(d.tipo).not.toBe('sem-solucao');
+        if (d.tipo === 'solucao') {
+          let f = e;
+          for (const v of d.jogadas) { const r = jogar(g.fase, f, v); if (!r.ok) throw new Error('recusada'); f = r.estado; }
+          expect(f.resultado).toBe('vitoria');
+        }
+        const guia = seguirSolucao(g.fase, e, g.solucao);
+        if (!guia) throw new Error('perdeu o caminho');
         let f = e;
-        for (const v of d.jogadas) { const r = jogar(g.fase, f, v); if (!r.ok) throw new Error('recusada'); f = r.estado; }
+        for (const v of guia) { const r = jogar(g.fase, f, v); if (!r.ok) throw new Error('recusada'); f = r.estado; }
         expect(f.resultado).toBe('vitoria');
       }
     }
@@ -109,11 +149,11 @@ describe('modo Impossível: regras e salvamento', () => {
     expect(q).toMatchObject({ moedas: p.moedas + total, nivelImpossivel: 2, fase: 6, sequencia: 0 });
     expect(A.tocar(q, 'impossivel', 0).ok).toBe(false);
   });
-  it('desfazer custa menos nos gigantes e o preço normal segue na Jornada', () => {
-    expect([A.custo('impossivel', 'desfazer'), A.custo('desafio', 'desfazer'), A.custo('jornada', 'desfazer'), A.custo('zen', 'desfazer')]).toEqual([10, 10, 25, 0]);
+  it('desfazer custa menos só no desafio do dia', () => {
+    expect([A.custo('impossivel', 'desfazer'), A.custo('desafio', 'desfazer'), A.custo('jornada', 'desfazer'), A.custo('zen', 'desfazer')]).toEqual([25, 10, 25, 0]);
     const p = jogarLista(comecar('impossivel', N1), 'impossivel', N1.solucao.slice(0, 3));
     const q = certo(A.desfazer(p, 'impossivel'));
-    expect(q.moedas).toBe(p.moedas - 10);
+    expect(q.moedas).toBe(p.moedas - 25);
     expect(q.partidas.impossivel!.historico).toHaveLength(2);
   });
   it('sem tentativas, troca de pátio no mesmo nível sem perder a sequência da Jornada', () => {
@@ -122,6 +162,18 @@ describe('modo Impossível: regras e salvamento', () => {
     for (let i = 0; i < 3; i++) p = certo(A.reiniciar(jogarLista(p, 'impossivel', N1.solucao.slice(0, 1)), 'impossivel'));
     expect(p.partidas.impossivel!.situacao).toBe('semTentativas');
     expect(certo(A.trocarFase(p, 'impossivel'))).toMatchObject({ sequencia: 4, nivelImpossivel: 1, varianteImpossivel: 1, variante: 0, partidas: { impossivel: null } });
+  });
+  it('pátio de versão antiga sem jogada dá lugar ao novo; com jogada, fica', () => {
+    const p = comecar('impossivel', { ...N1, fase: { ...N1.fase, versao: 2 } });
+    expect(A.renovarImpossivel(p).partidas.impossivel).toBeNull();
+    const q = jogarLista(p, 'impossivel', N1.solucao.slice(0, 1));
+    expect(A.renovarImpossivel(q)).toBe(q);
+    const novo = comecar('impossivel', N1);
+    expect(A.renovarImpossivel(novo)).toBe(novo);
+    // Partida gravada antes de a solução ser guardada continua abrindo.
+    const velha = JSON.parse(JSON.stringify(q)) as Progresso;
+    delete (velha.partidas.impossivel as Partial<NonNullable<Progresso['partidas']['impossivel']>>).solucao;
+    expect(lerProgresso(velha)!.partidas.impossivel).toEqual({ ...q.partidas.impossivel, solucao: [] });
   });
   it('abre depois do tutorial', () => {
     expect([3, 4].map((fase) => A.impossivelLiberado({ ...progressoNovo('a'), fase }))).toEqual([false, true]);
