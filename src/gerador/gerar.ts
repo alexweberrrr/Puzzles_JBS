@@ -1,7 +1,7 @@
 /** Porta de entrada do gerador: semente → fase verificada no motor real. */
 import type { Fase } from '../motor/tipos';
 import { validarFase } from '../motor/motor';
-import { GERACAO, VERSAO_GERADOR, type Alvo } from '../config/balanceamento';
+import { GERACAO, VERSAO_GERADOR, type Alvo, type Dificuldade } from '../config/balanceamento';
 import { criarAcaso, hashTexto, type Acaso } from './aleatorio';
 import { medir, type Metricas } from './avaliacao';
 import { criarGrafo, criarModelo } from './grafo';
@@ -14,6 +14,8 @@ export interface PedidoFase {
   semente: string;
   /** Número usado para a dificuldade. */
   numero: number;
+  /** Sem valor = normal. */
+  dificuldade?: Dificuldade;
   /** Assinaturas que não podem se repetir. */
   evitar?: readonly string[];
   limiteMs?: number;
@@ -32,8 +34,10 @@ export interface FaseGerada {
   estourou: boolean;
 }
 
-export const sementeJornada = (jogador: string, numero: number, variante: number): string => `j:${jogador}:${numero}:${variante}`;
-export const sementeZen = (jogador: string, indice: number): string => `z:${jogador}:${indice}`;
+/** A normal não entra na semente: quem já jogava continua com as mesmas fases. O tutorial é igual para todas. */
+const nivelNaSemente = (d: Dificuldade, numero = 4): string => (d === 'normal' || numero <= 3 ? '' : `:${d}`);
+export const sementeJornada = (jogador: string, numero: number, variante: number, d: Dificuldade = 'normal'): string => `j:${jogador}:${numero}:${variante}${nivelNaSemente(d, numero)}`;
+export const sementeZen = (jogador: string, indice: number, d: Dificuldade = 'normal'): string => `z:${jogador}:${indice}${nivelNaSemente(d)}`;
 export const sementeDesafio = (data: string): string => `d:${data}`;
 
 /** Dificuldade do desafio do dia: a de um chefe da faixa 31-60. */
@@ -83,7 +87,7 @@ export function desvioDasMetas(m: Metricas, a: Alvo): number {
 export function gerarFase(p: PedidoFase, agora: () => number = () => 0): FaseGerada {
   const inicio = agora();
   const limite = p.limiteMs ?? GERACAO.limiteMs;
-  const perfil = perfilDaFase(p.numero, criarAcaso(p.semente));
+  const perfil = perfilDaFase(p.numero, criarAcaso(p.semente), p.dificuldade);
   let melhor: FaseGerada | null = null;
   let vans = perfil.vans;
   let falhas = 0;

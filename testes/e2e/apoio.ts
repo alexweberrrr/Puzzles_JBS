@@ -21,6 +21,8 @@ export const test = base.extend<{ semErros: string[] }>({
   }, { auto: true }],
 });
 
+export const RAPIDA = { ...progressoNovo('x').config, rapido: true };
+
 export async function salvo(page: Page, perfil = 'real'): Promise<Progresso> {
   const t = await page.evaluate((k) => localStorage.getItem(k), `jbs:${perfil}`);
   const e = abrir(JSON.parse(t!));

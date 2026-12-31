@@ -155,6 +155,26 @@ describe('ajudas', () => {
   });
 });
 
+describe('troca de dificuldade', () => {
+  it('refaz só a fase intocada, sem mexer em moedas, sequência ou desafio', () => {
+    const { p } = comPartida(14);
+    const base = { ...p, sequencia: 5, partidas: { ...p.partidas, desafio: p.partidas.jornada } };
+    const q = A.trocarDificuldade(base, 'dificil');
+    expect(q.partidas.jornada).toBeNull();
+    expect(q.partidas.desafio).toBe(base.partidas.desafio);
+    expect(q).toMatchObject({ moedas: p.moedas, sequencia: 5, fase: 14, variante: 0, assinaturas: [] });
+    expect(A.trocarDificuldade(base, 'normal')).toBe(base);
+  });
+  it('não serve de fuga: fase começada, perdida ou sem tentativas continua', () => {
+    const { p, g } = comPartida(14);
+    const jogada = jogarLista(p, 'jornada', g.solucao.slice(0, 1));
+    const recomecada = certo(A.reiniciar(jogada, 'jornada'));
+    for (const x of [jogada, perdida(14).p, recomecada]) {
+      expect(A.trocarDificuldade(x, 'tranquila').partidas.jornada).toBe(x.partidas.jornada);
+    }
+  });
+});
+
 describe('prêmios diários e relógio', () => {
   it('relógio que esteve adiantado não bloqueia os prêmios para sempre nem paga de novo hoje', () => {
     const p = { ...progressoNovo('a'), ultimoPresente: '2031-05-01', ultimoDesafio: '2026-03-09' };

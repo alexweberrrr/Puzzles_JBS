@@ -1,5 +1,5 @@
 import { bloqueios } from '../../src/motor/motor';
-import { abrirCom, becoDe, derrotaDe, expect, jogarFase, partida, perder, prontaParaJogar, salvo, solucao, test, texto, tocar, vencer } from './apoio';
+import { RAPIDA, abrirCom, becoDe, derrotaDe, expect, jogarFase, partida, perder, prontaParaJogar, salvo, solucao, test, texto, tocar, vencer } from './apoio';
 
 test('tutorial: da abertura à fase 2 seguindo os balões', async ({ page }) => {
   await page.goto('./');
@@ -8,6 +8,10 @@ test('tutorial: da abertura à fase 2 seguindo os balões', async ({ page }) => 
   await expect(page.getByText('Melhor instalar antes')).toBeVisible();
   await texto(page, 'Jogar assim mesmo').click();
   await prontaParaJogar(page);
+  await expect(page.getByRole('heading', { name: 'Como você quer jogar?' })).toBeVisible();
+  await expect(page.getByRole('radio', { name: /^Normal/ })).toBeChecked();
+  await page.getByRole('radio', { name: /^Tranquila/ }).click();
+  await texto(page, 'Começar').click();
   await expect(page.locator('.balao')).toContainText('Toque na van destacada');
   await page.locator('.van.alvo-guia').click();
   await expect(page.locator('.balao')).toContainText('espera aqui na doca');
@@ -31,7 +35,42 @@ test('tutorial: da abertura à fase 2 seguindo os balões', async ({ page }) => 
   await expect(page.locator('.balao')).toContainText('Van curta leva 4');
   const p = await salvo(page);
   expect(p.fase).toBe(2);
-  expect(p.visto).toContain('tut-1');
+  expect(p.visto).toEqual(expect.arrayContaining(['tut-1', 'dificuldade']));
+  expect(p.config.dificuldade).toBe('tranquila');
+});
+
+test('dificuldade em Ajustes: refaz a fase intocada, preserva a começada e vale na seguinte', async ({ page }) => {
+  await abrirCom(page, { fase: 14, sequencia: 3, config: RAPIDA });
+  await jogarFase(page);
+  const normal = await partida(page);
+  const mudar = async (nome: RegExp): Promise<void> => {
+    await texto(page, 'Voltar ao início').click();
+    await texto(page, 'Ajustes').click();
+    await page.getByRole('radio', { name: nome }).click();
+    await expect(page.getByRole('radio', { name: nome })).toBeChecked();
+    await expect(page.getByRole('radio', { checked: true })).toHaveCount(1);
+  };
+  await mudar(/^Tranquila/);
+  await texto(page, 'Voltar').click();
+  await jogarFase(page);
+  const facil = await partida(page);
+  expect(facil.numero).toBe(14);
+  expect(facil.fase.semente).toContain('tranquila');
+  expect(facil.assinatura).not.toBe(normal.assinatura);
+  // Depois da primeira jogada, a troca espera a próxima fase.
+  await tocar(page, solucao(facil)[0]!);
+  await page.waitForTimeout(700);
+  await mudar(/^Difícil/);
+  await expect(page.getByText('A fase 14 já começou')).toBeVisible();
+  await page.reload();
+  await jogarFase(page);
+  expect((await partida(page)).assinatura).toBe(facil.assinatura);
+  await vencer(page);
+  await texto(page, 'Ir para a fase 15').click();
+  await prontaParaJogar(page);
+  const p = await salvo(page);
+  expect(p.partidas.jornada!.fase.semente).toContain('dificil');
+  expect(p.sequencia).toBe(4);
 });
 
 test('vitória paga uma vez só, mesmo reabrindo na tela de vitória', async ({ page }) => {
@@ -179,7 +218,7 @@ test('modo zen: sem moedas, sem tentativas e fora da Jornada', async ({ page }) 
 });
 
 test('jornada da fase 10 à 13: chefe, bilhete e a primeira van embrulhada', async ({ page }) => {
-  await abrirCom(page, { fase: 10, visto: ['abertura', 'instalar'], config: { som: true, vibracao: true, musica: true, rapido: true, menosMovimento: false } });
+  await abrirCom(page, { fase: 10, visto: ['abertura', 'instalar'], config: { ...RAPIDA, musica: true } });
   await jogarFase(page);
   const cartao = async (titulo: string): Promise<void> => {
     await expect(page.locator('.cartao-novidade h2')).toHaveText(titulo);
@@ -203,7 +242,7 @@ test('jornada da fase 10 à 13: chefe, bilhete e a primeira van embrulhada', asy
 
 for (const fase of [64, 70, 128]) {
   test(`fase ${fase} vencida pela tela, sem ajuda`, async ({ page }) => {
-    await abrirCom(page, { fase, config: { som: true, vibracao: true, musica: false, rapido: true, menosMovimento: false } });
+    await abrirCom(page, { fase, config: RAPIDA });
     await jogarFase(page);
     await vencer(page);
     expect((await salvo(page)).fase).toBe(fase + 1);

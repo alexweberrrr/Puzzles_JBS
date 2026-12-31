@@ -3,7 +3,7 @@
  * devolvem outro. Prêmio, moedas e fim de partida mudam juntos, então um único
  * salvamento nunca deixa algo pela metade.
  */
-import { ECONOMIA, FASES_POR_BILHETE, FASE_LIBERA_ZEN } from '../config/balanceamento';
+import { ECONOMIA, FASES_POR_BILHETE, FASE_LIBERA_ZEN, type Dificuldade } from '../config/balanceamento';
 import type { Modo, Partida, Premio, Progresso, TipoItem } from '../dados/progresso';
 import type { FaseGerada } from '../gerador/gerar';
 import { ehChefe } from '../gerador/perfil';
@@ -203,6 +203,28 @@ export function continuarDesafio(p: Progresso): Resposta {
 /** Sai da tela de vitória. O prêmio já foi pago quando a fase terminou. */
 export function encerrarVitoria(p: Progresso, modo: Modo): Progresso {
   return p.partidas[modo]?.situacao === 'vitoria' ? comPartida(p, modo, null) : p;
+}
+
+/** Fase montada em que ela ainda não mexeu nem gastou nada. */
+const intocada = (x: Partida | null): x is Partida =>
+  !!x && x.situacao === 'jogando' && x.historico.length === 0 && x.tentativasUsadas === 0 && !x.usouAjuda;
+
+/**
+ * Troca a dificuldade da Jornada e do zen. Uma fase ainda intocada é montada de
+ * novo no nível escolhido; uma já começada fica como está, para a troca não
+ * servir de fuga nem apagar o que ela jogou.
+ */
+export function trocarDificuldade(p: Progresso, dificuldade: Dificuldade): Progresso {
+  if (p.config.dificuldade === dificuldade) return p;
+  let q: Progresso = { ...p, config: { ...p.config, dificuldade } };
+  for (const modo of ['jornada', 'zen'] as const) {
+    const x = q.partidas[modo];
+    // As fases 1 a 3 são iguais em todos os níveis.
+    if (!intocada(x) || (modo === 'jornada' && x.numero <= 3)) continue;
+    // Não foi jogada: voltar ao nível anterior devolve a mesma fase, sem sorteio novo.
+    q = comPartida({ ...q, assinaturas: q.assinaturas.filter((a) => a !== x.assinatura) }, modo, null);
+  }
+  return q;
 }
 
 export const descartarPartida = (p: Progresso, modo: Modo): Progresso => comPartida(p, modo, null);

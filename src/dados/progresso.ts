@@ -1,5 +1,5 @@
 /** Formato do que é salvo, valores iniciais, migração e validação. Sem DOM. */
-import { ECONOMIA } from '../config/balanceamento';
+import { DIFICULDADES, ECONOMIA, type Dificuldade } from '../config/balanceamento';
 import type { Estado, Fase } from '../motor/tipos';
 import { validarFase } from '../motor/motor';
 
@@ -98,6 +98,7 @@ export interface Config {
   musica: boolean;
   rapido: boolean;
   menosMovimento: boolean;
+  dificuldade: Dificuldade;
 }
 
 export function progressoNovo(jogador: string): Progresso {
@@ -121,7 +122,7 @@ export function progressoNovo(jogador: string): Progresso {
       vitorias: 0, chefes: 0, derrotas: 0, semAjuda: 0, dePrimeira: 0, naUltima: 0, melhorSequencia: 0, jogadas: 0,
       flores: 0, vans: 0, desafios: 0, zen: 0, desfazer: 0, dicas: 0, vagasExtras: 0, moedasGanhas: 0, moedasGastas: 0,
     },
-    config: { som: true, vibracao: true, musica: false, rapido: false, menosMovimento: false },
+    config: { som: true, vibracao: true, musica: false, rapido: false, menosMovimento: false, dificuldade: 'normal' },
     visto: [],
   };
 }
@@ -227,7 +228,9 @@ export function lerProgresso(x: unknown): Progresso | null {
   }
   p.conquistas = [...new Set(textos(d.conquistas))];
   for (const k of Object.keys(p.estatisticas) as (keyof Estatisticas)[]) p.estatisticas[k] = inteiro(est[k], 0);
-  for (const k of Object.keys(p.config) as (keyof Config)[]) if (typeof cfg[k] === 'boolean') p.config[k] = cfg[k] as boolean;
+  for (const k of ['som', 'vibracao', 'musica', 'rapido', 'menosMovimento'] as const) if (typeof cfg[k] === 'boolean') p.config[k] = cfg[k];
+  // Quem já jogava antes de existir a escolha fica na normal.
+  if (DIFICULDADES.includes(cfg.dificuldade as Dificuldade)) p.config.dificuldade = cfg.dificuldade as Dificuldade;
   p.visto = [...new Set(textos(d.visto))];
   return p;
 }

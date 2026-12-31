@@ -67,11 +67,13 @@ export function telaJogo(app: App, arg?: unknown): Tela {
     const numero = modo === 'jornada' ? p.fase : modo === 'desafio' ? NUMERO_DESAFIO : Math.max(4, p.fase - 1);
     // No zen, sempre o ritmo de respiro da faixa em que ela está.
     const n = modo === 'zen' ? Math.max(5, Math.floor(numero / 10) * 10 + 5) : numero;
-    const semente = modo === 'jornada' ? sementeJornada(p.jogador, numero, p.variante) : modo === 'zen' ? sementeZen(p.jogador, p.zenIndice) : sementeDesafio(data!);
+    // O desafio do dia é igual para todo mundo.
+    const dificuldade = modo === 'desafio' ? 'normal' : p.config.dificuldade;
+    const semente = modo === 'jornada' ? sementeJornada(p.jogador, numero, p.variante, dificuldade) : modo === 'zen' ? sementeZen(p.jogador, p.zenIndice, dificuldade) : sementeDesafio(data!);
     const espera = h('div', { class: 'preparando', role: 'status' }, svg(florSvg(1)), 'Arrumando o pátio…');
     area.append(espera);
     try {
-      const g = await app.oficina.obter({ semente, numero: n, evitar: modo === 'desafio' ? [] : p.assinaturas });
+      const g = await app.oficina.obter({ semente, numero: n, dificuldade, evitar: modo === 'desafio' ? [] : p.assinaturas });
       if (!viva) return;
       ctx.aplicar(A.comecarPartida(ctx.p(), modo, g, n, data));
       espera.remove();

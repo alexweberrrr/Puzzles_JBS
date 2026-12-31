@@ -5,7 +5,8 @@ import { criarAcaso } from '../../src/gerador/aleatorio';
 import { VIVO, aplicar, chave, criarGrafo, criarModelo, movimentos, noInicial, situacao, DERROTA, VITORIA } from '../../src/gerador/grafo';
 import { aindaVence } from '../../src/gerador/avaliacao';
 import { chanceDeVitoria, chanceDoGuloso, escolhasGuloso } from '../../src/gerador/robos';
-import { gerarFase } from '../../src/gerador/gerar';
+import type { Dificuldade } from '../../src/config/balanceamento';
+import { gerarFase, sementeJornada } from '../../src/gerador/gerar';
 import { perfilDaFase, ritmoDaFase } from '../../src/gerador/perfil';
 import { noDoEstado, resolver, venceNoMotor } from '../../src/gerador/solucionador';
 import { gerada } from './util';
@@ -43,6 +44,23 @@ describe('gerador', () => {
       expect(m(35)).toEqual(['neblina']);
       for (let n = 13; n < 35; n++) expect(m(n).length).toBeLessThanOrEqual(1);
       for (let n = 36; n < 200; n++) expect(m(n).length).toBeLessThanOrEqual(2);
+    }
+  });
+  it('dificuldades: normal não muda, tutorial é comum e os níveis ficam em ordem', () => {
+    expect(sementeJornada('a', 14, 0, 'normal')).toBe('j:a:14:0');
+    expect(sementeJornada('a', 3, 0, 'dificil')).toBe(sementeJornada('a', 3, 0));
+    const media = (d: Dificuldade, k: 'guloso' | 'cuidadoso'): number => {
+      const ns = [5, 8, 10, 14, 20, 26, 37, 50, 66, 104];
+      return ns.reduce((s, n) => {
+        const g = gerarFase({ semente: sementeJornada('nivel', n, 0, d), numero: n, dificuldade: d });
+        expect(venceNoMotor(g.fase, g.solucao)).toBe(true);
+        return s + g.metricas[k] / ns.length;
+      }, 0);
+    };
+    for (const k of ['guloso', 'cuidadoso'] as const) {
+      const [t, n, f] = [media('tranquila', k), media('normal', k), media('dificil', k)];
+      expect(t).toBeGreaterThan(n + 0.08);
+      expect(n).toBeGreaterThan(f + 0.08);
     }
   });
   it('chefe a cada 10 fases', () => {

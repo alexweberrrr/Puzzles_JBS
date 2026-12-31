@@ -13,10 +13,20 @@ import { criarGrafo, criarModelo, chave, noInicial, aplicar } from '../src/gerad
 import { escolhasCuidadoso } from '../src/gerador/robos';
 import { gerarFase, sementeJornada } from '../src/gerador/gerar';
 import { resolver, venceNoMotor } from '../src/gerador/solucionador';
-import { FAIXAS, GERACAO, VERSAO_GERADOR } from '../src/config/balanceamento';
+import { DIFICULDADES, FAIXAS, GERACAO, VERSAO_GERADOR, type Dificuldade } from '../src/config/balanceamento';
 
 const POR_FAIXA = +(process.argv[2] ?? 420);
 const PARTIDAS = 400;
+/** npm run fases -- 420 dificil */
+const NIVEL = (process.argv[3] ?? 'normal') as Dificuldade;
+if (!DIFICULDADES.includes(NIVEL)) throw new Error(`nível desconhecido: ${NIVEL}`);
+const ARQUIVO = NIVEL === 'normal' ? 'RELATORIO_FASES.md' : `RELATORIO_FASES_${NIVEL.toUpperCase()}.md`;
+/** Acima disto, a fase é fácil demais para o nível: [até a fase, aleatório, guloso]. */
+const TETOS: Record<Dificuldade, [number, number, number][]> = {
+  tranquila: [[10, 0.5, 0.9], [30, 0.3, 0.9], [Infinity, 0.15, 0.9]],
+  normal: [[10, 0.25, 1], [30, 0.08, 0.5], [Infinity, 0.02, 0.25]],
+  dificil: [[10, 0.15, 0.5], [30, 0.04, 0.3], [Infinity, 0.01, 0.15]],
+};
 
 interface Linha {
   n: number; faixa: string; ritmo: string; assinatura: string; ms: number; desvio: number; candidatas: number; erro: string | null;
@@ -89,9 +99,9 @@ if (parte !== undefined) {
   const linhas: Linha[] = [];
   lista().forEach(({ jogador, n }, i) => {
     if (hash32(`${i}`) % PROCESSOS !== +parte) return;
-    const semente = sementeJornada(jogador, n, 0);
+    const semente = sementeJornada(jogador, n, 0, NIVEL);
     const t = performance.now();
-    const g = gerarFase({ semente, numero: n });
+    const g = gerarFase({ semente, numero: n, dificuldade: NIVEL });
     const ms = performance.now() - t;
     let erro = validarFase(g.fase);
     if (!erro && !venceNoMotor(g.fase, g.solucao)) erro = 'solução de montagem não vence no motor';
@@ -99,7 +109,7 @@ if (parte !== undefined) {
       const b = resolver(g.fase, estadoInicial(g.fase));
       if (b.tipo !== 'solucao' || !venceNoMotor(g.fase, b.jogadas)) erro = `solucionador: ${b.tipo}`;
     }
-    if (!erro && i % 25 === 0 && gerarFase({ semente, numero: n }).assinatura !== g.assinatura) erro = 'geração não é determinística';
+    if (!erro && i % 25 === 0 && gerarFase({ semente, numero: n, dificuldade: NIVEL }).assinatura !== g.assinatura) erro = 'geração não é determinística';
     linhas.push({
       n, faixa: g.perfil.faixa, ritmo: g.perfil.ritmo, assinatura: g.assinatura, ms, desvio: g.desvio, candidatas: g.candidatas, erro,
       m: g.metricas as unknown as Record<string, number>, vans: g.fase.vans.length, mecanicas: g.perfil.mecanicas.join('+') || '-',
@@ -125,7 +135,7 @@ if (parte !== undefined) {
   const pc = (v: number): string => `${(v * 100).toFixed(v < 0.01 && v > 0 ? 2 : 1).replace('.', ',')}%`;
   const d = (v: number, c = 1): string => v.toFixed(c).replace('.', ',');
   const o: string[] = [];
-  o.push('# Relatório de fases', '', `Gerado por \`npm run fases\` · gerador v${VERSAO_GERADOR} · ${GERACAO.candidatas} candidatas por fase, no máximo.`, '',
+  o.push(`# Relatório de fases: dificuldade ${NIVEL === 'dificil' ? 'difícil' : NIVEL}`, '', `Gerado por \`npm run fases -- ${POR_FAIXA} ${NIVEL}\` · gerador v${VERSAO_GERADOR} · ${GERACAO.candidatas} candidatas por fase, no máximo.`, '',
     `- Fases geradas: **${L.length}**`,
     `- Com solução reproduzida no motor real, sem ajuda: **${L.length - erros.length}** (${pc((L.length - erros.length) / L.length)})`,
     `- Repetidas: **${repetidas}**`,
@@ -163,12 +173,15 @@ if (parte !== undefined) {
     o.push(`| ${k} | ${pc(e)} | ${pc(a)} | ${pc(m)} |`);
   }
   o.push('');
-  writeFileSync('RELATORIO_FASES.md', o.join('\n'));
+  writeFileSync(ARQUIVO, o.join('\n'));
   console.log(o.join('\n'));
   console.log(`tempo total ${((performance.now() - inicio) / 1000).toFixed(0)} s`);
   for (const l of erros.slice(0, 10)) console.error('ERRO', l.n, l.erro);
   // Metas de reprovação: nada sem solução, nada repetido, nada fácil demais.
-  const faceis = L.filter((l) => (l.n >= 4 && l.n <= 10 && l.m.aleatorio! > 0.25) || (l.n >= 11 && l.n <= 30 && (l.m.aleatorio! > 0.08 || l.m.guloso! > 0.5)) || (l.n > 30 && (l.m.aleatorio! > 0.02 || l.m.guloso! > 0.25 + 1e-9)));
-  console.log('fora das metas do pedido:', faceis.length, faceis.slice(0, 5).map((l) => `${l.n}: ${pc(l.m.aleatorio!)}/${pc(l.m.guloso!)}`).join(' '));
+  const faceis = L.filter((l) => {
+    const [, aleatorio, guloso] = TETOS[NIVEL].find(([ate]) => l.n <= ate)!;
+    return l.n >= 4 && (l.m.aleatorio! > aleatorio || l.m.guloso! > guloso + 1e-9);
+  });
+  console.log('fáceis demais para o nível:', faceis.length, faceis.slice(0, 5).map((l) => `${l.n}: ${pc(l.m.aleatorio!)}/${pc(l.m.guloso!)}`).join(' '));
   if (erros.length || repetidas || faceis.length) process.exit(1);
 }

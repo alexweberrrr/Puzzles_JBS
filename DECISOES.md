@@ -9,6 +9,14 @@
 - **Limite de tempo só como segurança.** Um limite de tempo faria a mesma semente gerar fases diferentes em aparelhos diferentes. A regra normal é contar candidatas (até 500); o relógio (8 s) só entra em aparelho muito lento, e a fase inteira fica salva.
 - **Canteiros fixos** dão os formatos de pátio depois da fase 100. Nenhuma van estaciona, passa ou aponta para eles.
 
+## Dificuldade à escolha
+- Três níveis: Tranquila, Normal e Difícil. A **Normal é a dificuldade original**, com as mesmas fases de antes; quem já jogava continua nela.
+- A pergunta é o primeiro cartão do tutorial, com a Normal marcada. Depois, fica em Ajustes.
+- As fases 1 a 3 são iguais em todos os níveis, e o desafio do dia também, para continuar o mesmo para todo mundo. O zen segue a escolha.
+- Trocar o nível refaz só uma fase em que ela ainda não mexeu. Uma fase começada, perdida ou sem tentativas continua, para a troca não virar fuga da derrota.
+- Moedas e conquistas não mudam com o nível: escolher a Tranquila não é castigo.
+- Cada nível tem metas próprias em `src/config/balanceamento.ts` (`NIVEIS`) e relatório próprio.
+
 ## Regras
 - Com a fila parada e todas as vagas ocupadas, a flor da frente nunca tem van; por isso "vagas cheias" equivale à primeira derrota do pedido.
 - A vaga extra só é oferecida quando realmente tira da derrota (não ajuda se só restarem vans trancadas).

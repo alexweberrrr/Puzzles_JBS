@@ -21,6 +21,7 @@ test('instalação limpa: depois da primeira abertura, o jogo inteiro roda sem i
   await texto(p, 'Voltar').click();
   await p.locator('.jogar').click();
   await texto(p, 'Jogar assim mesmo').click();
+  await texto(p, 'Começar').click();
   for (let n = 1; n <= 6; n++) {
     await prontaParaJogar(p);
     await expect(p.locator('h1')).toHaveText(`Fase ${n}`);
@@ -51,6 +52,7 @@ test('atualização espera a partida terminar e não apaga o progresso', async (
     await texto(page, 'Entrar').click();
     await page.locator('.jogar').click();
     await texto(page, 'Jogar assim mesmo').click();
+    await texto(page, 'Começar').click();
     await prontaParaJogar(page);
     await page.reload(); // agora sob controle do service worker
     await jogarFase(page);
