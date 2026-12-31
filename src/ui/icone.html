@@ -1,0 +1,14 @@
+<!doctype html><meta charset="utf-8"><style>html,body{margin:0;background:transparent;height:100%}svg{display:block}</style>
+<script type="module">
+import { desenhoFlor } from './arte/flores.ts';
+import { vanDeTras } from './arte/vans.ts';
+import { instalarFlores } from './arte/flores.ts';
+instalarFlores('natural');
+window.desenhar = (e, r) => {
+  const flor = (c, x, y, t, g = 0) => `<g transform="translate(${x} ${y}) rotate(${g}) scale(${t / 40}) translate(-20 -20)">${desenhoFlor(c, 'natural')}</g>`;
+  const van = vanDeTras(0, 2, 0, 'classica').replace(/<svg class="lugar[\s\S]*?<\/svg>/g, '').replace(/<path d="M[\d.]+,52\.5[^>]*>/, '');
+  document.body.insertAdjacentHTML('beforeend', `<svg width="100%" height="100%" viewBox="0 0 100 100"><defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e58f7d"/><stop offset=".55" stop-color="#f5bf98"/><stop offset="1" stop-color="#fbdcae"/></linearGradient></defs>
+  <rect width="100" height="100" rx="${r * 100}" fill="url(#g)"/><g transform="translate(50 51) scale(${e}) translate(-50 -53)"><g class="aberta">${van.replace('<svg ', '<svg width="100" height="104" ')}</g>
+  ${flor(6, 34, 38, 27, -14)}${flor(2, 66, 37, 27, 12)}${flor(3, 39, 63, 29)}${flor(7, 63, 63, 27)}${flor(1, 50, 48, 36)}</g></svg><style>.porta-e,.porta-d{transform:scaleX(-.24)}</style>`);
+};
+</script>
