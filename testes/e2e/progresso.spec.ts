@@ -163,8 +163,11 @@ test('tela de teste: 7 toques, perfil separado e progresso real intacto', async 
   await page.waitForFunction(() => document.querySelectorAll('.van').length > 0, undefined, { timeout: 30_000 });
   const t = await salvo(page, 'teste');
   expect(t.moedas).toBeGreaterThanOrEqual(600);
-  while (await page.locator('.cartao-novidade').count()) await texto(page, 'Entendi').click();
-  await texto(page, 'Voltar ao início').click();
+  // Os cartões de novidade abrem logo depois das vans: fecha os que surgirem e sai.
+  await expect(async () => {
+    while (await page.locator('.cartao-novidade').count()) await texto(page, 'Entendi').click({ timeout: 1000 });
+    await texto(page, 'Voltar ao início').click({ timeout: 1000 });
+  }).toPass({ timeout: 15_000 });
   await abrirTeste();
   await expect(page.locator('.tabela')).toContainText(t.partidas.jornada!.fase.semente);
   await texto(page, 'Abrir próximo bilhete').click();
