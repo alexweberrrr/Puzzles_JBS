@@ -35,6 +35,15 @@
 - A escolha de dificuldade não vale para os gigantes.
 - O histórico de uma partida gigante é gravado em forma compacta. O formato antigo continua sendo lido.
 
+## Maratona, Relâmpago e Doca pequena
+- Ficam com o Zen na tela "Mais modos", porque a tela inicial não comporta seis botões em 360x640. Abrem nas fases 6, 8 e 12.
+- **Maratona:** 3 chances para a corrida inteira, e não por pátio. Não dá para comprar chances: o recorde perderia o sentido. A cada 5 pátios ela recupera uma e ganha 60 moedas a mais.
+- **Relâmpago:** usa pátios folgados, porque a pressão vem do relógio. O tempo só anda com a partida na tela, e fechar o jogo não o devolve. São 10 s mais 7 s por van, caindo até 4 s por van. Esses tempos são estimativa minha, não foram medidos com pessoas.
+- **Doca pequena:** sempre 3 vagas e sem vaga extra, para a dificuldade vir só do plano.
+- A Maratona segue a dificuldade escolhida; os outros dois têm medida própria.
+- **Loja:** duas prateleiras novas, toldos e festa da vitória. Nada do que se compra muda a cor ou a silhueta das vans e das flores.
+- São 50 conquistas. As novas também valem para o que ela já fez antes.
+
 ## Regras
 - Com a fila parada e todas as vagas ocupadas, a flor da frente nunca tem van; por isso "vagas cheias" equivale à primeira derrota do pedido.
 - A vaga extra só é oferecida quando realmente tira da derrota (não ajuda se só restarem vans trancadas).

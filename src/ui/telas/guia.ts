@@ -1,5 +1,5 @@
 /** Explicações na hora certa: tutorial das primeiras fases e cartões das novidades. */
-import type { Partida } from '../../dados/progresso';
+import { ehTrilha, type Partida } from '../../dados/progresso';
 import { jogadasValidas } from '../../motor/motor';
 import { resolver } from '../../gerador/solucionador';
 import { vanDeCima } from '../arte/vans';
@@ -18,6 +18,9 @@ const NOVIDADES: Record<string, { titulo: string; texto: string; arte: () => str
   neblina: { titulo: 'Fila encoberta', texto: 'Hoje só dá para ver as próximas flores. As outras vão aparecendo conforme a fila anda.', arte: () => `<span class="tres">${florSvg(1)}${florSvg(6)}${florSvg(2)}<b>?</b></span>` },
   chefe: { titulo: 'Fase especial', texto: 'A cada 10 fases vem um pátio bem mais difícil. Ele paga 60 moedas e planta uma flor rara no jardim.', arte: () => '<svg viewBox="0 0 40 40"><use href="#rara-0"/></svg>' },
   gigante: { titulo: 'Pátio gigante', texto: 'Para ver de perto, abra dois dedos no pátio ou toque na lupa, no alto. Depois, arraste para andar por ele.', arte: () => van({ cor: 1, tam: 3 }) },
+  maratona: { titulo: 'Maratona', texto: 'Suas 3 chances valem para a corrida inteira. A cada 5 pátios você recupera uma e ganha 60 moedas a mais.', arte: () => `<span class="tres">${florSvg(0)}${florSvg(1)}${florSvg(2)}</span>` },
+  relampago: { titulo: 'Relâmpago', texto: 'O tempo aparece no alto e começa assim que você fechar este cartão. Com o jogo fora da tela, ele para.', arte: () => van({ cor: 7 }) },
+  doca: { titulo: 'Doca pequena', texto: 'Aqui são só três vagas, e não dá para abrir mais uma. Pense bem antes de tirar cada van.', arte: () => van({ cor: 5, tam: 3 }) },
   canteiro: { titulo: 'Pátio com canteiros', texto: 'Os canteiros ficam no lugar. Nenhuma van estaciona nem passa por cima deles.', arte: () => `<span class="tres">${florSvg(3)}${florSvg(5)}${florSvg(0)}</span>` },
 };
 
@@ -59,7 +62,7 @@ export function guiar(app: App, ctx: Contexto, x: Partida, alvos: Alvos): Guia {
   const marcar = (id: string): void => { if (!ctx.ensaio) app.marcarVisto(id); };
 
   // Novidades: um cartão por vez, na primeira partida em que cada uma aparece.
-  const novas = [...(x.ritmo === 'chefe' && x.modo === 'jornada' ? ['chefe'] : []), ...(x.fase.cols > 12 ? ['gigante'] : []), ...x.mecanicas, ...(x.fase.canteiros.length ? ['canteiro'] : [])].filter((m) => !visto(`nov-${m}`));
+  const novas = [...(x.ritmo === 'chefe' && x.modo === 'jornada' ? ['chefe'] : []), ...(ehTrilha(x.modo) ? [x.modo] : []), ...(x.fase.cols > 12 ? ['gigante'] : []), ...x.mecanicas, ...(x.fase.canteiros.length ? ['canteiro'] : [])].filter((m) => !visto(`nov-${m}`));
   const cartao = (i: number): void => {
     const m = novas[i];
     if (!m || !vivo) return;

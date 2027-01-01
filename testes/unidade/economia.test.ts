@@ -224,10 +224,10 @@ describe('bilhetes', () => {
 });
 
 describe('loja e conquistas', () => {
-  it('tem 6 pinturas, 5 pátios e 4 estilos à venda, e 25 conquistas únicas', () => {
+  it('tem 10 pinturas, 9 pátios, 7 estilos, 5 toldos e 4 festas à venda, e 50 conquistas únicas', () => {
     const v = (t: string) => ITENS.filter((i) => i.tipo === t && i.preco > 0).length;
-    expect([v('vans'), v('patios'), v('flores')]).toEqual([6, 5, 4]);
-    expect(new Set(CONQUISTAS.map((c) => c.id)).size).toBe(25);
+    expect([v('vans'), v('patios'), v('flores'), v('toldos'), v('festas')]).toEqual([10, 9, 7, 5, 4]);
+    expect(new Set(CONQUISTAS.map((c) => c.id)).size).toBe(50);
   });
   it('compra uma vez só, equipa e recusa sem moedas', () => {
     const p = { ...progressoNovo('a'), moedas: 130 };

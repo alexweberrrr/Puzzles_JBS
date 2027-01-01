@@ -203,9 +203,11 @@ test('toque duplo e toques rápidos: nada se perde nem se repete', async ({ page
 
 test('modo zen: sem moedas, sem tentativas e fora da Jornada', async ({ page }) => {
   await abrirCom(page, { fase: 14 });
-  await expect(texto(page, /Zen/)).toBeDisabled();
+  await texto(page, /Mais modos/).click();
+  await expect(texto(page, /^Zen/)).toBeDisabled();
   await abrirCom(page, { fase: 16, moedas: 0 });
-  await texto(page, /Zen/).click();
+  await texto(page, /Mais modos/).click();
+  await texto(page, /^Zen/).click();
   await prontaParaJogar(page);
   await texto(page, /^Dica/).click();
   await expect(page.locator('.van.dica')).toHaveCount(1);

@@ -79,12 +79,17 @@ const ESTILOS: Record<string, Pintor> = {
     : `<path d="${p.d}" fill="${cheio(p, t)}" opacity="${p.papel === 'miolo' ? 0.96 : 0.88}"${rot(p)}/><path d="${p.d}" fill="none" stroke="${borda(p, t)}" stroke-width=".9" opacity=".6"${rot(p)}/>`,
   bordado: (p, t) => `<path d="${p.d}" fill="${cheio(p, t)}"${rot(p)}/><path d="${p.d}" fill="none" stroke="${borda(p, t)}" stroke-width="1.7" stroke-dasharray="2.2 1.3" stroke-linecap="round"${rot(p)}/>`,
   vitral: (p, t) => `<path d="${p.d}" fill="${cheio(p, t)}" stroke="#2f2430" stroke-width="${p.papel === 'traco' ? 1.6 : 2}" stroke-linejoin="round" stroke-linecap="round"${rot(p)}/>`,
+  adesivo: (p, t) => `<path d="${p.d}" fill="${cheio(p, t)}" stroke="${borda(p, t)}" stroke-width="${p.papel === 'traco' ? 1.5 : 0.8}" stroke-linejoin="round" stroke-linecap="round"${rot(p)}/>`,
+  porcelana: (p, t) => `<path d="${p.d}" fill="${cheio(p, t)}" stroke="${borda(p, t)}" stroke-width="1.3" stroke-linejoin="round" stroke-linecap="round"${rot(p)}/>${p.papel === 'petala' || p.papel === 'frente' ? `<path d="${p.d}" fill="none" stroke="#fff" stroke-width="1.4" opacity=".6" transform="${p.giro ? `rotate(${p.giro} 20 20) ` : ''}translate(20 11) scale(.5) translate(-20 -11)"/>` : ''}`,
+  xilogravura: (p, t) => `<path d="${p.d}" fill="${cheio(p, t)}" stroke="${borda(p, t)}" stroke-width="${p.papel === 'traco' ? 1.6 : 1.7}" stroke-linejoin="bevel"${rot(p)}/>${p.papel === 'petala' ? `<path d="M20,15V6M18.3,13V8.500M21.7,13V8.5" fill="none" stroke="${borda(p, t)}" stroke-width=".8"${rot(p)}/>` : ''}`,
 };
 
 export function desenhoFlor(cor: number, estilo: string): string {
   const t = TINTAS[cor]!;
   const pinta = ESTILOS[estilo] ?? ESTILOS.natural!;
-  return ESPECIES[cor]!.map((p, i) => pinta(p, t, i)).join('');
+  // O adesivo tem uma só borda de papel em volta da flor inteira.
+  const papel = estilo === 'adesivo' ? ESPECIES[cor]!.map((p) => `<path d="${p.d}" fill="#fffdf6" stroke="#fffdf6" stroke-width="4.6" stroke-linejoin="round"${rot(p)}/>`).join('') : '';
+  return papel + ESPECIES[cor]!.map((p, i) => pinta(p, t, i)).join('');
 }
 
 /** Flores raras do jardim: mais camadas e um brilho dourado. */
