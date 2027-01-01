@@ -60,9 +60,6 @@ export async function tocar(page: Page, id: number, modo: Modo = 'jornada', perf
   await expect(async () => {
     const entendi = page.locator('.balao button');
     if (await entendi.isVisible()) await entendi.click();
-    // Num pátio gigante visto de longe, primeiro chega perto.
-    const perto = page.getByRole('button', { name: 'Aproximar', exact: true });
-    if (await perto.isVisible()) await perto.click();
     await page.locator(`[data-van="${id}"]`).click({ timeout: 1000 });
   }).toPass({ timeout: 15_000 });
   await expect.poll(async () => { const x = await partida(page, modo, perfil); return x.historico.length > antes || x.situacao !== 'jogando'; }).toBe(true);

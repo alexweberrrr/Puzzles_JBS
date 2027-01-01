@@ -259,14 +259,25 @@ test('modo Impossível: 15x15, aproxima, arrasta, desfaz, vence e abre o nível 
   let x = await partida(page, 'impossivel');
   expect([x.fase.cols, x.fase.lins, x.numero]).toEqual([15, 15, 1]);
 
-  // De longe, tocar no pátio só aproxima.
+  // De longe, tocar joga a van mais próxima, e o zoom não muda sozinho.
   const largura = async (): Promise<number> => (await page.locator('.patio').boundingBox())!.width;
   const longe = await largura();
   expect(longe).toBeLessThanOrEqual(page.viewportSize()!.width);
-  const v = await page.locator('.van').first().boundingBox();
-  await page.mouse.click(v!.x + v!.width / 2, v!.y + v!.height / 2);
+  const primeira = x.solucao[0]!;
+  const v = (await page.locator(`[data-van="${primeira}"]`).boundingBox())!;
+  await page.mouse.click(v.x + v.width / 2, v.y + v.height / 2);
+  await expect.poll(async () => (await partida(page, 'impossivel')).historico.length).toBe(1);
+  expect((await partida(page, 'impossivel')).estado.fora[primeira]).toBe(true);
+  await page.waitForTimeout(900);
+  // Uma presa balança e mostra quem está na frente, também sem zoom.
+  const presa = (await page.locator('.van:not([aria-label*="caminho livre"])').first().boundingBox())!;
+  await page.mouse.click(presa.x + presa.width / 2, presa.y + presa.height / 2);
+  await page.waitForTimeout(500);
+  expect(await largura()).toBeCloseTo(longe, 0);
+  expect((await partida(page, 'impossivel')).historico).toHaveLength(1);
+  // Só o botão aproxima.
+  await texto(page, 'Aproximar').click();
   await expect.poll(largura).toBeGreaterThan(longe * 1.5);
-  expect((await partida(page, 'impossivel')).historico).toHaveLength(0);
   // Andar não toca em nada, e a página em si não rola.
   await page.locator('.rolo').evaluate((e) => e.scrollTo(0, 0));
   await page.mouse.move(180, 400);
@@ -282,11 +293,9 @@ test('modo Impossível: 15x15, aproxima, arrasta, desfaz, vence e abre o nível 
   for (const d of [45, 60, 75, 90]) await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: dedos(d) });
   await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
   expect(await largura()).toBeGreaterThan(longe * 1.8);
-  expect((await partida(page, 'impossivel')).historico).toHaveLength(0);
+  expect((await partida(page, 'impossivel')).historico).toHaveLength(1);
 
   const s = solucao(x);
-  await tocar(page, s[0]!, 'impossivel');
-  await page.waitForTimeout(700);
   await texto(page, /^Desfazer/).click();
   expect((await salvo(page)).moedas).toBe(75);
   // A dica segue a solução provada.

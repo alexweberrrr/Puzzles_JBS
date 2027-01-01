@@ -108,10 +108,15 @@ export function telaJogo(app: App, arg?: unknown): Tela {
     }
     // Pátio que não cabe na tela com vans tocáveis: rola e aproxima.
     if (x.fase.cols > 12 && !lupa) {
-      const b = botao(app, 'Ver tudo', () => lupa!.alternar(), { classe: 'lupa', icone: 'lupa' });
-      const nome = b.querySelector('span:not(.svg)')!;
-      lupa = criarLupa(area, patio, x.fase.cols, x.fase.lins, { calmo: app.calmo, aoMudar: (perto) => { nome.textContent = perto ? 'Ver tudo' : 'Aproximar'; } });
-      area.append(b);
+      // No cabeçalho, para não tapar nenhuma van.
+      const b = botao(app, '', () => lupa!.alternar(), { classe: 'redondo', nome: 'Aproximar' });
+      lupa = criarLupa(area, patio, x.fase.cols, x.fase.lins, { calmo: app.calmo, aoMudar: (perto) => {
+        const nome = perto ? 'Ver tudo' : 'Aproximar';
+        if (b.firstChild && b.ariaLabel === nome) return;
+        b.setAttribute('aria-label', nome);
+        b.replaceChildren(svg(ICONES[perto ? 'lupaMenos' : 'lupaMais']));
+      } });
+      el.querySelector('.topo-meio')!.before(b);
     }
     medir();
     sincronizar();

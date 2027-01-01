@@ -160,10 +160,11 @@ body > .so-leitor { position: fixed; top: 0; left: 0; }
 
 .patio-area { flex: 1; min-height: 0; display: grid; place-items: center; position: relative; }
 /* Pátio gigante: rola dentro da própria área; a folga de baixo deixa o botão fora do caminho. */
-.rolo { position: absolute; inset: 0; overflow: auto; display: flex; padding: 9px 9px 60px; touch-action: pan-x pan-y; overscroll-behavior: contain; scrollbar-width: none; }
+.rolo { position: absolute; inset: 0; overflow: auto; display: flex; padding: 9px; touch-action: pan-x pan-y; overscroll-behavior: contain; scrollbar-width: none; }
 .rolo::-webkit-scrollbar { display: none; }
 .rolo .patio { margin: auto; flex: none; }
-.lupa { position: absolute; right: 8px; bottom: 8px; z-index: 6; padding: 6px 14px 6px 10px; min-height: 44px; }
+/* De longe, o anel da dica fica em volta da van, sem cobrir. */
+.rolo.longe .van.dica::after { inset: -4px; border-width: 2px; border-radius: 6px; outline-width: 3px; }
 .patio { --c: 36px; position: relative; width: calc(var(--c) * var(--cols)); height: calc(var(--c) * var(--lins)); border-radius: 6px; outline: 5px solid var(--madeira); outline-offset: 1px; box-shadow: 0 0 0 7.5px var(--madeira-escura), 0 8px 0 6px #0002; overflow: hidden; overflow: clip; }
 /* Pisos: a grade aparece de leve em todos. */
 :where(.patio, .piso) { background-color: #e4d6bd; background-image: linear-gradient(#0000 calc(100% - 1.5px), #b59f7d66 0), linear-gradient(90deg, #0000 calc(100% - 1.5px), #b59f7d66 0); background-size: var(--c) var(--c); }
