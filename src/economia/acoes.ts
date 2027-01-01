@@ -3,8 +3,8 @@
  * devolvem outro. Prêmio, moedas e fim de partida mudam juntos, então um único
  * salvamento nunca deixa algo pela metade.
  */
-import { ECONOMIA, FASES_POR_BILHETE, FASE_LIBERA_IMPOSSIVEL, FASE_LIBERA_ZEN, VERSAO_GERADOR, type Dificuldade } from '../config/balanceamento';
-import type { Modo, Partida, Premio, Progresso, TipoItem } from '../dados/progresso';
+import { ECONOMIA, FASES_POR_BILHETE, FASE_LIBERA_IMPOSSIVEL, FASE_LIBERA_ZEN, VERSAO_GERADOR, TRILHAS, type Dificuldade } from '../config/balanceamento';
+import { ehTrilha, type Modo, type Partida, type Premio, type Progresso, type TipoItem, type Trilha } from '../dados/progresso';
 import type { Chances } from '../gerador/avaliacao';
 import type { FaseGerada } from '../gerador/gerar';
 import { LIMITE_EXATO } from '../gerador/grande';
@@ -39,7 +39,7 @@ export const custo = (modo: Modo, qual: keyof typeof ECONOMIA.custo): number =>
 export function comecarPartida(p: Progresso, modo: Modo, g: FaseGerada<Chances>, numero: number, data: string | null = null): Progresso {
   const x: Partida = {
     modo, numero, data,
-    variante: modo === 'jornada' ? p.variante : modo === 'zen' ? p.zenIndice : modo === 'impossivel' ? p.varianteImpossivel : 0,
+    variante: ehTrilha(modo) ? p.trilhas[modo].variante : modo === 'jornada' ? p.variante : modo === 'zen' ? p.zenIndice : modo === 'impossivel' ? p.varianteImpossivel : 0,
     fase: g.fase,
     assinatura: g.assinatura,
     solucao: g.fase.vans.length > LIMITE_EXATO ? g.solucao : [],
@@ -48,17 +48,24 @@ export function comecarPartida(p: Progresso, modo: Modo, g: FaseGerada<Chances>,
     mecanicas: g.perfil.mecanicas,
     estado: estadoInicial(g.fase),
     historico: [],
-    tentativas: ECONOMIA.tentativas,
+    tentativas: modo === 'maratona' ? p.vidasMaratona : ECONOMIA.tentativas,
     tentativasUsadas: 0,
     vagaExtra: false,
     usouAjuda: false,
     dica: null,
     repescagem: false,
+    relogio: modo === 'relampago' ? relogioPara(numero, g.fase.vans.length) : null,
     situacao: 'jogando',
     premio: null,
   };
   const assinaturas = p.assinaturas.includes(g.assinatura) ? p.assinaturas : [...p.assinaturas, g.assinatura].slice(-LIMITE_ASSINATURAS);
   return comPartida({ ...p, assinaturas }, modo, x);
+}
+
+function relogioPara(nivel: number, vans: number): NonNullable<Partida['relogio']> {
+  const r = TRILHAS.relampago;
+  const total = Math.round(1000 * (r.folga + vans * Math.max(r.porVanMin, r.porVan - r.aperto * (nivel - 1))));
+  return { total, resta: total };
 }
 
 function premiar(p: Progresso, x: Partida): Premio {
@@ -74,6 +81,11 @@ function premiar(p: Progresso, x: Partida): Premio {
   if (x.modo === 'impossivel') {
     const semAjuda = x.usouAjuda ? 0 : g.semAjuda;
     return { ...nada, base: g.impossivel, semAjuda, total: g.impossivel + semAjuda };
+  }
+  if (ehTrilha(x.modo)) {
+    const semAjuda = x.usouAjuda ? 0 : g.semAjuda;
+    const base = g[x.modo] + (x.modo === 'maratona' && x.numero % TRILHAS.maratona.marco === 0 ? g.marcoMaratona : 0);
+    return { ...nada, base, semAjuda, total: base + semAjuda };
   }
   const base = ehChefe(x.numero) ? g.chefe : g.fase;
   const semAjuda = x.usouAjuda ? 0 : g.semAjuda;
@@ -106,6 +118,16 @@ function vencer(p: Progresso, x: Partida): Progresso {
     return comStats({ ...r, ultimoDesafio: x.data! }, { desafios: 1 });
   }
   if (x.modo === 'impossivel') return comStats({ ...r, nivelImpossivel: x.numero + 1, varianteImpossivel: 0 }, { impossiveis: 1 });
+  if (ehTrilha(x.modo)) {
+    const t = { nivel: x.numero + 1, variante: x.modo === 'maratona' ? x.variante : 0 };
+    r = { ...r, trilhas: { ...r.trilhas, [x.modo]: t } };
+    if (x.modo !== 'maratona') return comStats(r, x.modo === 'doca' ? { docas: 1 } : { relampagos: 1 });
+    const marco = x.numero % TRILHAS.maratona.marco === 0 ? 1 : 0;
+    return {
+      ...r, vidasMaratona: Math.min(TRILHAS.maratona.chances, x.tentativas + marco),
+      estatisticas: { ...r.estatisticas, recordeMaratona: Math.max(r.estatisticas.recordeMaratona, x.numero) },
+    };
+  }
   const sequencia = r.sequencia + 1;
   r = comStats({ ...r, fase: x.numero + 1, variante: 0, sequencia }, { chefes: ehChefe(x.numero) ? 1 : 0 });
   r.estatisticas.melhorSequencia = Math.max(r.estatisticas.melhorSequencia, sequencia);
@@ -134,11 +156,13 @@ function pagar(p: Progresso, x: Partida, qual: keyof typeof ECONOMIA.custo): Pro
   return c > 0 ? gastar(p, c) : p;
 }
 
+/** Com o relógio zerado, só mais tempo ou recomeçar. */
+const semTempo = (x: Partida): boolean => x.relogio?.resta === 0;
 const emJogo = (x: Partida | null): x is Partida => !!x && (x.situacao === 'jogando' || x.situacao === 'derrota');
 
 export function desfazer(p: Progresso, modo: Modo): Resposta {
   const x = p.partidas[modo];
-  if (!emJogo(x) || x.historico.length === 0) return nao('indisponivel');
+  if (!emJogo(x) || semTempo(x) || x.historico.length === 0) return nao('indisponivel');
   const q = pagar(p, x, 'desfazer');
   if (!q) return nao('moedas');
   const estado = x.historico[x.historico.length - 1]!;
@@ -147,7 +171,7 @@ export function desfazer(p: Progresso, modo: Modo): Resposta {
 
 /** Uma vaga a mais só ajuda se, com ela, ainda houver o que tocar. */
 export function vagaExtraAjuda(x: Partida): boolean {
-  return !x.vagaExtra && abrirVagaExtra(x.fase, x.estado).resultado === 'jogando';
+  return !x.vagaExtra && x.modo !== 'doca' && !semTempo(x) && abrirVagaExtra(x.fase, x.estado).resultado === 'jogando';
 }
 
 export function comprarVagaExtra(p: Progresso, modo: Modo): Resposta {
@@ -179,10 +203,12 @@ export function reiniciar(p: Progresso, modo: Modo): Resposta {
   if (x.situacao === 'jogando' && x.estado.jogadas === 0 && x.historico.length === 0) return ok(p);
   const perdeu = x.situacao === 'derrota';
   const tentativas = modo === 'zen' || x.repescagem ? x.tentativas : x.tentativas - 1;
-  const q = perdeu ? comStats(p, { derrotas: 1 }) : p;
+  let q = perdeu ? comStats(p, { derrotas: 1 }) : p;
+  if (modo === 'maratona') q = { ...q, vidasMaratona: tentativas };
   return ok(comPartida(q, modo, {
     ...x,
     estado: estadoInicial(x.fase, x.vagaExtra ? 1 : 0),
+    relogio: x.relogio && { ...x.relogio, resta: x.relogio.total },
     historico: [], dica: null, tentativas, tentativasUsadas: x.tentativasUsadas + 1,
     situacao: tentativas > 0 ? 'jogando' : 'semTentativas',
   }));
@@ -190,17 +216,41 @@ export function reiniciar(p: Progresso, modo: Modo): Resposta {
 
 export function comprarTentativas(p: Progresso, modo: Modo): Resposta {
   const x = p.partidas[modo];
-  if (!x || x.situacao !== 'semTentativas') return nao('indisponivel');
+  if (!x || x.situacao !== 'semTentativas' || modo === 'maratona') return nao('indisponivel');
   const q = pagar(p, x, 'tentativas');
   if (!q) return nao('moedas');
   return ok(comPartida(q, modo, { ...x, tentativas: ECONOMIA.tentativas, situacao: 'jogando' }));
 }
 
 /** Sem tentativas: troca por outra fase da mesma dificuldade. Na Jornada, zera a sequência. */
-export function trocarFase(p: Progresso, modo: 'jornada' | 'impossivel' = 'jornada'): Resposta {
+export function trocarFase(p: Progresso, modo: 'jornada' | 'impossivel' | 'relampago' | 'doca' = 'jornada'): Resposta {
   if (p.partidas[modo]?.situacao !== 'semTentativas') return nao('indisponivel');
   if (modo === 'impossivel') return ok(comPartida({ ...p, varianteImpossivel: p.varianteImpossivel + 1 }, modo, null));
+  if (ehTrilha(modo)) return ok(comPartida({ ...p, trilhas: { ...p.trilhas, [modo]: { ...p.trilhas[modo], variante: p.trilhas[modo].variante + 1 } } }, modo, null));
   return ok(comPartida({ ...p, variante: p.variante + 1, sequencia: 0 }, 'jornada', null));
+}
+
+/** Maratona encerrada: volta ao primeiro pátio, com outros pátios. */
+export function novaCorrida(p: Progresso): Resposta {
+  if (p.partidas.maratona?.situacao !== 'semTentativas') return nao('indisponivel');
+  const maratona = { nivel: 1, variante: p.trilhas.maratona.variante + 1 };
+  return ok(comPartida({ ...p, trilhas: { ...p.trilhas, maratona }, vidasMaratona: TRILHAS.maratona.chances }, 'maratona', null));
+}
+
+/** O relógio do Relâmpago andou. Ao zerar, a rodada acaba como qualquer derrota. */
+export function passarTempo(p: Progresso, ms: number): Progresso {
+  const x = p.partidas.relampago;
+  if (x?.situacao !== 'jogando' || !x.relogio) return p;
+  const resta = Math.max(0, Math.round(x.relogio.resta - Math.max(0, ms)));
+  return comPartida(p, 'relampago', { ...x, relogio: { ...x.relogio, resta }, situacao: resta > 0 ? 'jogando' : 'derrota' });
+}
+
+export function comprarTempo(p: Progresso): Resposta {
+  const x = p.partidas.relampago;
+  if (x?.situacao !== 'derrota' || !x.relogio || !semTempo(x)) return nao('indisponivel');
+  const q = pagar(p, x, 'tempo');
+  if (!q) return nao('moedas');
+  return ok(comPartida(q, 'relampago', { ...x, relogio: { ...x.relogio, resta: TRILHAS.relampago.extra * 1000 }, usouAjuda: true, situacao: 'jogando' }));
 }
 
 /** Desafio sem tentativas: segue de graça, com prêmio menor. */
@@ -288,6 +338,8 @@ export function usarItem(p: Progresso, tipo: TipoItem, id: string): Resposta {
   if (!p.itens[tipo].includes(id)) return nao('indisponivel');
   return ok({ ...p, usando: { ...p.usando, [tipo]: id } });
 }
+
+export const trilhaLiberada = (p: Progresso, t: Trilha): boolean => p.fase >= TRILHAS.libera[t];
 
 /** Paga as conquistas recém-cumpridas. Chamado depois de cada ação, no mesmo salvamento. */
 export function conferirConquistas(p: Progresso): { p: Progresso; novas: Conquista[] } {

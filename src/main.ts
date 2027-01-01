@@ -19,6 +19,7 @@ import { telaConquistas, telaEstatisticas } from './ui/telas/registros';
 import { telaDesafio } from './ui/telas/desafio';
 import { telaJardim } from './ui/telas/jardim';
 import { telaJogo } from './ui/telas/jogo';
+import { telaModos } from './ui/telas/modos';
 import { telaLoja } from './ui/telas/loja';
 
 BILHETES_TOTAL.n = BILHETES.length;
@@ -58,7 +59,7 @@ async function iniciar(): Promise<void> {
   som.ligado = progresso.config.som;
   som.vibra = progresso.config.vibracao;
   const app = new App(document.getElementById('app')!, progresso, cofre, perfil, som, new Oficina(), {
-    abertura: telaAbertura, inicio: telaInicio, jogo: telaJogo, loja: telaLoja, album: telaAlbum, jardim: telaJardim, desafio: telaDesafio,
+    abertura: telaAbertura, inicio: telaInicio, jogo: telaJogo, loja: telaLoja, album: telaAlbum, jardim: telaJardim, desafio: telaDesafio, modos: telaModos,
     conquistas: telaConquistas, estatisticas: telaEstatisticas, configuracoes: telaConfiguracoes, ajuda: telaAjuda, teste: telaTeste,
   });
   if (perfil === 'teste') {

@@ -1,11 +1,16 @@
 /** Formato do que é salvo, valores iniciais, migração e validação. Sem DOM. */
-import { DIFICULDADES, ECONOMIA, type Dificuldade } from '../config/balanceamento';
+import { DIFICULDADES, ECONOMIA, TRILHAS, type Dificuldade } from '../config/balanceamento';
 import type { Estado, Fase } from '../motor/tipos';
 import { validarFase } from '../motor/motor';
 
 export const VERSAO_DADOS = 2;
 
-export type Modo = 'jornada' | 'desafio' | 'zen' | 'impossivel';
+/** Modos com degraus próprios: cada vitória sobe um. */
+export const TRILHAS_ID = ['maratona', 'relampago', 'doca'] as const;
+export type Trilha = (typeof TRILHAS_ID)[number];
+export const MODOS = ['jornada', 'desafio', 'zen', 'impossivel', ...TRILHAS_ID] as const;
+export type Modo = (typeof MODOS)[number];
+export const ehTrilha = (m: Modo): m is Trilha => (TRILHAS_ID as readonly string[]).includes(m);
 export type SituacaoPartida = 'jogando' | 'derrota' | 'semTentativas' | 'vitoria';
 
 export interface Premio {
@@ -44,11 +49,14 @@ export interface Partida {
   dica: number | null;
   /** Desafio continuado de graça depois das tentativas: prêmio menor. */
   repescagem: boolean;
+  /** Só no Relâmpago, em milissegundos. */
+  relogio: { total: number; resta: number } | null;
   situacao: SituacaoPartida;
   premio: Premio | null;
 }
 
-export type TipoItem = 'vans' | 'patios' | 'flores';
+export const TIPOS_ITEM = ['vans', 'patios', 'flores', 'toldos', 'festas'] as const;
+export type TipoItem = (typeof TIPOS_ITEM)[number];
 
 export interface Progresso {
   versao: number;
@@ -65,6 +73,10 @@ export interface Progresso {
   /** Próximo nível do modo Impossível, e quantas vezes ela trocou o pátio dele. */
   nivelImpossivel: number;
   varianteImpossivel: number;
+  /** Próximo degrau de cada trilha. Na Maratona, `variante` é o número da corrida. */
+  trilhas: Record<Trilha, { nivel: number; variante: number }>;
+  /** Chances que restam na corrida atual da Maratona. */
+  vidasMaratona: number;
   /** Último dia em que cada prêmio diário foi recebido. */
   ultimoPresente: string;
   ultimoDesafio: string;
@@ -91,6 +103,10 @@ export interface Estatisticas {
   desafios: number;
   zen: number;
   impossiveis: number;
+  /** Mais pátios vencidos numa corrida só. */
+  recordeMaratona: number;
+  relampagos: number;
+  docas: number;
   desfazer: number;
   dicas: number;
   vagasExtras: number;
@@ -116,19 +132,21 @@ export function progressoNovo(jogador: string): Progresso {
     variante: 0,
     sequencia: 0,
     assinaturas: [],
-    partidas: { jornada: null, desafio: null, zen: null, impossivel: null },
+    partidas: { jornada: null, desafio: null, zen: null, impossivel: null, maratona: null, relampago: null, doca: null },
     zenIndice: 0,
     nivelImpossivel: 1,
     varianteImpossivel: 0,
+    trilhas: { maratona: { nivel: 1, variante: 0 }, relampago: { nivel: 1, variante: 0 }, doca: { nivel: 1, variante: 0 } },
+    vidasMaratona: TRILHAS.maratona.chances,
     ultimoPresente: '',
     ultimoDesafio: '',
     bilhetesAbertos: 0,
-    itens: { vans: ['classica'], patios: ['pedra'], flores: ['natural'] },
-    usando: { vans: 'classica', patios: 'pedra', flores: 'natural' },
+    itens: { vans: ['classica'], patios: ['pedra'], flores: ['natural'], toldos: ['tomate'], festas: ['petalas'] },
+    usando: { vans: 'classica', patios: 'pedra', flores: 'natural', toldos: 'tomate', festas: 'petalas' },
     conquistas: [],
     estatisticas: {
       vitorias: 0, chefes: 0, derrotas: 0, semAjuda: 0, dePrimeira: 0, naUltima: 0, melhorSequencia: 0, jogadas: 0,
-      flores: 0, vans: 0, desafios: 0, zen: 0, impossiveis: 0, desfazer: 0, dicas: 0, vagasExtras: 0, moedasGanhas: 0, moedasGastas: 0,
+      flores: 0, vans: 0, desafios: 0, zen: 0, impossiveis: 0, recordeMaratona: 0, relampagos: 0, docas: 0, desfazer: 0, dicas: 0, vagasExtras: 0, moedasGanhas: 0, moedasGastas: 0,
     },
     config: { som: true, vibracao: true, musica: false, rapido: false, menosMovimento: false, dificuldade: 'normal' },
     visto: [],
@@ -184,6 +202,13 @@ function estadoValido(e: unknown, fase: Fase): e is Estado {
     ['jogando', 'vitoria', 'derrota'].includes(e.resultado as string);
 }
 
+function lerRelogio(x: unknown, modo: Modo, vans: number): Partida['relogio'] {
+  if (modo !== 'relampago') return null;
+  const teto = 1000 * (TRILHAS.relampago.folga + TRILHAS.relampago.porVan * vans);
+  const total = ehObjeto(x) ? inteiro(x.total, teto, 1000, teto) : teto;
+  return { total, resta: ehObjeto(x) ? inteiro(x.resta, total, 0, Math.max(total, TRILHAS.relampago.extra * 1000)) : total };
+}
+
 /** Confere a partida inteira; qualquer incoerência devolve `null` e a fase é gerada de novo. */
 function partidaValida(bruta: unknown, modo: Modo): Partida | null {
   if (!ehObjeto(bruta) || !ehObjeto(bruta.fase)) return null;
@@ -216,6 +241,7 @@ function partidaValida(bruta: unknown, modo: Modo): Partida | null {
     usouAjuda: x.usouAjuda === true,
     dica: typeof x.dica === 'number' && x.dica >= 0 && x.dica < f.vans.length ? x.dica : null,
     repescagem: x.repescagem === true,
+    relogio: lerRelogio(x.relogio, modo, f.vans.length),
     situacao: x.situacao as SituacaoPartida,
     premio: ehObjeto(x.premio) ? (x.premio as unknown as Premio) : null,
   };
@@ -242,19 +268,20 @@ export function lerProgresso(x: unknown): Progresso | null {
   p.variante = inteiro(d.variante, 0);
   p.sequencia = inteiro(d.sequencia, 0);
   p.assinaturas = textos(d.assinaturas);
-  p.partidas = {
-    jornada: partidaValida(partidas.jornada, 'jornada'),
-    desafio: partidaValida(partidas.desafio, 'desafio'),
-    zen: partidaValida(partidas.zen, 'zen'),
-    impossivel: partidaValida(partidas.impossivel, 'impossivel'),
-  };
+  for (const m of MODOS) p.partidas[m] = partidaValida(partidas[m], m);
+  const trilhas = ehObjeto(d.trilhas) ? d.trilhas : {};
+  for (const m of TRILHAS_ID) {
+    const t = ehObjeto(trilhas[m]) ? trilhas[m] : {};
+    p.trilhas[m] = { nivel: inteiro(t.nivel, 1, 1), variante: inteiro(t.variante, 0) };
+  }
+  p.vidasMaratona = inteiro(d.vidasMaratona, p.vidasMaratona, 0, TRILHAS.maratona.chances);
   p.nivelImpossivel = inteiro(d.nivelImpossivel, 1, 1);
   p.varianteImpossivel = inteiro(d.varianteImpossivel, 0);
   p.zenIndice = inteiro(d.zenIndice, 0);
   p.ultimoPresente = dia(d.ultimoPresente);
   p.ultimoDesafio = dia(d.ultimoDesafio);
   p.bilhetesAbertos = inteiro(d.bilhetesAbertos, 0);
-  for (const t of ['vans', 'patios', 'flores'] as const) {
+  for (const t of TIPOS_ITEM) {
     p.itens[t] = [...new Set([...p.itens[t], ...textos(itens[t])])];
     const u = texto(usando[t], p.usando[t]);
     if (p.itens[t].includes(u)) p.usando[t] = u;

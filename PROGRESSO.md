@@ -16,9 +16,10 @@
 | 12. Menos camadas gráficas (imagem corrompida num celular) | publicado; falta confirmar no aparelho |
 | 13. Pátios gigantes: modo Impossível e desafio de 25x25 a 35x35 | publicado |
 | 14. Impossível muito mais difícil, com dica pela solução provada | publicado |
-| 15. Pátios gigantes sem zoom automático | pronto; falta o merge |
+| 15. Pátios gigantes sem zoom automático | publicado |
+| 16. Três modos novos, 50 conquistas e mais 20 itens na loja | pronto; falta o merge |
 
-**Próximo passo (só o dono do repositório pode):** merge do pull request do zoom e confirmar se a imagem corrompida sumiu no celular em que falhou.
+**Próximo passo (só o dono do repositório pode):** merge do pull request dos modos novos e confirmar se a imagem corrompida sumiu no celular em que falhou.
 
 ## Conferido
 - Testes unitários e de ponta a ponta: `npm test` e `npm run test:e2e`.

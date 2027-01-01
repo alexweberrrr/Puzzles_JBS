@@ -23,7 +23,7 @@ export function telaEstatisticas(app: App): Tela {
   const grupos: [string, [string, number | string][]][] = [
     ['Jornada', [['Fases vencidas', p.fase - 1], ['Fases especiais', e.chefes], ['Na primeira tentativa', e.dePrimeira], ['Sem ajuda', e.semAjuda], ['Sequência atual', p.sequencia], ['Melhor sequência', e.melhorSequencia]]],
     ['Entregas', [['Flores entregues', e.flores], ['Vans despachadas', e.vans], ['Jogadas', e.jogadas], ['Rodadas recomeçadas após derrota', e.derrotas]]],
-    ['Outros modos', [['Desafios do dia', e.desafios], ['Níveis do Impossível', e.impossiveis], ['Pátios zen', e.zen]]],
+    ['Outros modos', [['Desafios do dia', e.desafios], ['Níveis do Impossível', e.impossiveis], ['Recorde da Maratona', e.recordeMaratona], ['Pátios do Relâmpago', e.relampagos], ['Pátios da Doca pequena', e.docas], ['Pátios zen', e.zen]]],
     ['Ajudas e moedas', [['Vezes que desfez', e.desfazer], ['Dicas', e.dicas], ['Vagas extras', e.vagasExtras], ['Moedas ganhas', e.moedasGanhas], ['Moedas gastas', e.moedasGastas]]],
   ];
   const el = h('section', { class: 'tela rolavel' }, cabecalho(app, 'Números'),

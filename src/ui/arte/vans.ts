@@ -26,6 +26,18 @@ function estampa(pintura: string, x: number, y: number, w: number, h: number, cl
     case 'renda':
       for (let cy = y + 6; cy < y + h; cy += 10) r.push(`<circle cx="${x + 1}" cy="${cy}" r="5" fill="${creme}" opacity=".85"/><circle cx="${x + w - 1}" cy="${cy}" r="5" fill="${creme}" opacity=".85"/><circle cx="${x + 2}" cy="${cy}" r="1.6" fill="${clara}"/><circle cx="${x + w - 2}" cy="${cy}" r="1.6" fill="${clara}"/>`);
       return r.join('');
+    case 'ondas':
+      for (let cy = y + 7; cy < y + h; cy += 14) r.push(`<path d="M${x},${cy}q7.5,-7 15,0t15,0t15,0t15,0" fill="none" stroke="${creme}" stroke-width="3.6" opacity=".7"/>`);
+      return r.join('');
+    case 'xadrez':
+      for (let cy = y, i = 0; cy < y + h - 2; cy += 10, i++) for (let cx = x + (i % 2 ? 10 : 0); cx < x + w; cx += 20) r.push(`<rect x="${cx}" y="${cy}" width="10" height="${Math.min(10, y + h - cy)}" fill="${creme}" opacity=".5"/>`);
+      return r.join('');
+    case 'estrelas':
+      for (let i = 0, cy = y + 9; cy < y + h - 4; cy += 15, i++) for (let cx = x + (i % 2 ? 10 : 20); cx < x + w - 4; cx += 20) r.push(`<path d="M0,-6L1.7,-1.9 6,-1.9 2.6,.8 3.8,5 0,2.5 -3.8,5 -2.6,.8 -6,-1.9 -1.7,-1.900z" transform="translate(${cx} ${cy})" fill="${creme}" opacity=".8"/>`);
+      return r.join('');
+    case 'coracoes':
+      for (let i = 0, cy = y + 9; cy < y + h - 4; cy += 15, i++) for (let cx = x + (i % 2 ? 10 : 20); cx < x + w - 4; cx += 20) r.push(`<path d="M0,5C-7,0 -6,-5 -3,-5C-1.2,-5 0,-3 0,-2.500C0,-3 1.2,-5 3,-5C6,-5 7,0 0,5z" transform="translate(${cx} ${cy})" fill="${creme}" opacity=".85"/>`);
+      return r.join('');
     default:
       return '';
   }

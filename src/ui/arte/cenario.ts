@@ -14,8 +14,8 @@ function vaso(x: number, y: number, cores: number[], estilo: string, barro = '#c
 export function floricultura(estilo: string, pintura: string): string {
   const toldo = Array.from({ length: 9 }, (_, i) => {
     const x = 36 + i * 32;
-    const c = i % 2 ? '#fff4df' : '#c9574a';
-    return `<path d="M${50 + i * 28.9},112L${x},158a16,13 0 0,0 32,0L${50 + (i + 1) * 28.9},112z" fill="${c}"/><path d="M${x},158a16,13 0 0,0 32,0z" fill="#3a1a12" opacity=".12"/>`;
+    const c = i % 2 ? 'var(--lona-2)' : 'var(--lona)';
+    return `<path d="M${50 + i * 28.9},112L${x},158a16,13 0 0,0 32,0L${50 + (i + 1) * 28.9},112z" style="fill:${c}"/><path d="M${x},158a16,13 0 0,0 32,0z" fill="#3a1a12" opacity=".12"/>`;
   }).join('');
   const luzes = Array.from({ length: 9 }, (_, i) => {
     const x = 8 + i * 43;
@@ -45,7 +45,7 @@ export function floricultura(estilo: string, pintura: string): string {
 <rect x="231" y="160" width="52" height="58" rx="3" fill="url(#vitrine)" stroke="#2f4a37" stroke-width="2"/><rect x="231" y="228" width="52" height="26" rx="3" fill="#5f8566"/>
 <circle cx="283" cy="214" r="0"/><rect x="279" y="208" width="5" height="14" rx="2.5" fill="#f0c04a"/>
 <g transform="rotate(-3 257 190)"><path d="M257,164L240,180h34z" fill="none" stroke="#6b4a35" stroke-width="1.6"/><rect x="236" y="180" width="42" height="17" rx="3" fill="#fff8ea" stroke="#8a5a3a" stroke-width="1.4"/><text x="257" y="192.4" text-anchor="middle" font-size="10" font-weight="800" fill="#2f5a3a">aberto</text></g>
-${toldo}<path d="M50,110h260v5H50z" fill="#8a3a30"/>
+${toldo}<path d="M50,110h260v5H50z" style="fill:var(--lona-escura)"/>
 <path d="M4,24Q180,62 356,24" fill="none" stroke="#5d3b35" stroke-width="1.6"/>${luzes}
 <path d="M24,262v-34h44v34z" fill="#b57b48" stroke="#7a4c2a" stroke-width="2"/><path d="M24,240h44M24,250h44" stroke="#7a4c2a" stroke-width="1.6"/>
 ${[[1, 30, 222], [7, 46, 216], [1, 62, 222], [4, 38, 211], [4, 55, 209]].map(([c, x, y]) => flor(c!, x!, y!, 21, estilo)).join('')}

@@ -179,6 +179,16 @@ export const GIGANTES = {
   buscaDica: 20,
 };
 
+/** Modos em que cada vitória sobe um degrau próprio, fora da Jornada. */
+export const TRILHAS = {
+  /** Fase de abertura na Jornada. */
+  libera: { maratona: 6, relampago: 8, doca: 12 },
+  /** Número de fase (que define a dificuldade) a partir do degrau: começo + passo × (degrau - 1). */
+  maratona: { comeco: 5, passo: 3, chances: 3, marco: 5 },
+  relampago: { comeco: 6, passo: 2, porVan: 7, porVanMin: 4, aperto: 0.1, folga: 10, extra: 30 },
+  doca: { comeco: 14, passo: 2, vagas: 3, vans: 23 },
+};
+
 export const GERACAO = {
   /** Candidatas testadas antes de aceitar a melhor encontrada. */
   candidatas: 500,
@@ -202,12 +212,17 @@ export const ECONOMIA = {
     presenteDiario: 15,
     desafio: 150,
     impossivel: 200,
+    maratona: 20,
+    /** A cada `TRILHAS.maratona.marco` pátios da mesma corrida. */
+    marcoMaratona: 60,
+    relampago: 25,
+    doca: 45,
     /** Fração do prêmio do desafio depois de esgotar as tentativas e continuar de graça. */
     desafioRepescagem: 0.5,
   },
   /** No desafio do dia o erro pode estar várias jogadas atrás. */
   desfazerDesafio: 10,
-  custo: { desfazer: 25, dica: 40, vagaExtra: 80, tentativas: 100 },
+  custo: { desfazer: 25, dica: 40, vagaExtra: 80, tentativas: 100, tempo: 40 },
   /** Situações que a dica examina antes de desistir (sem cobrar). */
   buscaDica: 120_000,
 } as const;

@@ -35,7 +35,7 @@ export const partida = async (page: Page, modo: Modo = 'jornada', perfil = 'real
 export async function abrirCom(page: Page, muda: Partial<Progresso> = {}): Promise<void> {
   const p: Progresso = {
     ...progressoNovo('e2e'),
-    visto: ['abertura', 'instalar', 'tut-1', 'tut-2', 'tut-3', 'tut-4', 'nov-oculta', 'nov-trancada', 'nov-neblina', 'nov-chefe', 'nov-canteiro', 'nov-gigante'],
+    visto: ['abertura', 'instalar', 'tut-1', 'tut-2', 'tut-3', 'tut-4', 'nov-oculta', 'nov-trancada', 'nov-neblina', 'nov-chefe', 'nov-canteiro', 'nov-gigante', 'nov-maratona', 'nov-relampago', 'nov-doca'],
     ...muda,
   };
   // Conquistas que esse progresso já teria: marcadas sem pagar, para as contas dos testes fecharem.

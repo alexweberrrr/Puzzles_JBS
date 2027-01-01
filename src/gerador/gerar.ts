@@ -1,7 +1,7 @@
 /** Porta de entrada do gerador: semente → fase verificada no motor real. */
 import type { Fase } from '../motor/tipos';
 import { validarFase } from '../motor/motor';
-import { GERACAO, VERSAO_GERADOR, type Alvo, type Dificuldade, type Gigante } from '../config/balanceamento';
+import { GERACAO, TRILHAS, VERSAO_GERADOR, type Alvo, type Dificuldade, type Gigante } from '../config/balanceamento';
 import { criarAcaso, hashTexto, type Acaso } from './aleatorio';
 import { medir, type Chances, type Metricas } from './avaliacao';
 import { criarGrafo, criarModelo } from './grafo';
@@ -22,6 +22,8 @@ export interface PedidoFase {
   limiteMs?: number;
   /** Pátio gigante: `numero` é o nível (Impossível) e não muda nada no desafio. */
   gigante?: Gigante;
+  /** Força a quantidade de vagas (modo Doca pequena). */
+  vagas?: number;
 }
 
 export interface FaseGerada<M extends Chances = Metricas> {
@@ -43,6 +45,9 @@ export const sementeJornada = (jogador: string, numero: number, variante: number
 export const sementeZen = (jogador: string, indice: number, d: Dificuldade = 'normal'): string => `z:${jogador}:${indice}${nivelNaSemente(d)}`;
 export const sementeDesafio = (data: string): string => `d:${data}`;
 export const sementeImpossivel = (jogador: string, nivel: number, variante: number): string => `i:${jogador}:${nivel}:${variante}`;
+
+/** Maratona, Relâmpago e Doca pequena. Na Maratona, a variante é a corrida. */
+export const sementeTrilha = (modo: string, jogador: string, degrau: number, variante: number, d: Dificuldade = 'normal'): string => `t:${modo}:${jogador}:${degrau}:${variante}${nivelNaSemente(d)}`;
 
 export const NUMERO_DESAFIO = 1;
 
@@ -95,6 +100,10 @@ export function gerarFase(p: PedidoFase, agora: () => number = () => 0): FaseGer
   const inicio = agora();
   const limite = p.limiteMs ?? GERACAO.limiteMs;
   const perfil = perfilDaFase(p.numero, criarAcaso(p.semente), p.dificuldade);
+  if (p.vagas) {
+    perfil.vagas = p.vagas;
+    perfil.vans = Math.min(perfil.vans, TRILHAS.doca.vans);
+  }
   let melhor: FaseGerada | null = null;
   let vans = perfil.vans;
   let falhas = 0;

@@ -1,6 +1,6 @@
 import { ABERTURA } from '../../conteudo/bilhetes';
-import { ECONOMIA, FASE_LIBERA_IMPOSSIVEL, FASE_LIBERA_ZEN } from '../../config/balanceamento';
-import { bilhetesGanhos, desafioDisponivel, impossivelLiberado, presenteDisponivel, receberPresente, zenLiberado } from '../../economia/acoes';
+import { ECONOMIA, FASE_LIBERA_IMPOSSIVEL } from '../../config/balanceamento';
+import { bilhetesGanhos, desafioDisponivel, impossivelLiberado, presenteDisponivel, receberPresente } from '../../economia/acoes';
 import { ritmoDaFase } from '../../gerador/perfil';
 import { botao, preco, type App, type Tela } from '../app';
 import { floricultura } from '../arte/cenario';
@@ -36,7 +36,6 @@ export function telaInicio(app: App): Tela {
   const temPresente = presenteDisponivel(p, dia);
   const desafioAberto = p.fase >= DESAFIO_LIBERA;
   const desafioNovo = desafioDisponivel(p, dia);
-  const zen = zenLiberado(p);
   const impossivel = impossivelLiberado(p);
   const presente = temPresente
     ? botao(app, 'Presente do dia', () => {
@@ -65,8 +64,8 @@ export function telaInicio(app: App): Tela {
           svg(ICONES[desafioAberto ? 'sol' : 'cadeado']), h('span', null, 'Desafio do dia'), h('small', null, !desafioAberto ? `Abre na fase ${DESAFIO_LIBERA}` : desafioNovo ? `Vale ${ECONOMIA.ganho.desafio}` : 'Entregue hoje')),
         h('button', { type: 'button', class: 'modo', disabled: !impossivel, onclick: () => { app.som.acordar(); app.som.botao(); app.ir('jogo', { modo: 'impossivel' }); } },
           svg(ICONES[impossivel ? 'montanha' : 'cadeado']), h('span', null, 'Impossível'), h('small', null, impossivel ? `Nível ${p.nivelImpossivel}` : `Abre na fase ${FASE_LIBERA_IMPOSSIVEL}`)),
-        h('button', { type: 'button', class: 'modo', disabled: !zen, onclick: () => { app.som.acordar(); app.som.botao(); app.ir('jogo', { modo: 'zen' }); } },
-          svg(ICONES[zen ? 'folha' : 'cadeado']), h('span', null, 'Zen'), h('small', null, zen ? 'Sem moedas' : `Abre na fase ${FASE_LIBERA_ZEN}`))),
+        h('button', { type: 'button', class: 'modo', onclick: () => { app.som.botao(); app.ir('modos'); } },
+          svg(ICONES.modos), h('span', null, 'Mais modos'), h('small', null, 'Maratona, Zen…'))),
       h('nav', { class: 'portas', 'aria-label': 'Seções' },
         porta('Jardim', 'jardim', () => app.ir('jardim')),
         porta('Bilhetes', 'carta', () => app.ir('album'), bilhetesGanhos(p) - p.bilhetesAbertos),

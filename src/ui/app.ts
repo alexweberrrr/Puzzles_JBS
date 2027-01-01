@@ -1,17 +1,18 @@
 /** Estado vivo do app: progresso, navegação, janelas e avisos. */
 import type { Cofre, Perfil } from '../dados/cofre';
-import type { Progresso } from '../dados/progresso';
+import type { Modo, Progresso } from '../dados/progresso';
 import type { Som } from '../audio/som';
 import type { Oficina } from './oficina';
 import { conferirConquistas } from '../economia/acoes';
+import { proximaPartida } from '../economia/pedido';
 import type { Conquista } from '../economia/conquistas';
-import { sementeImpossivel, sementeJornada } from '../gerador/gerar';
+import { sementeJornada } from '../gerador/gerar';
 import { ICONES, type Icone } from './arte/icones';
 import { instalarFlores } from './arte/flores';
 import { h, svg } from './h';
 
 export interface Tela { el: HTMLElement; sair?(): void }
-export type NomeTela = 'abertura' | 'inicio' | 'jogo' | 'loja' | 'album' | 'jardim' | 'desafio' | 'conquistas' | 'estatisticas' | 'configuracoes' | 'ajuda' | 'teste';
+export type NomeTela = 'abertura' | 'inicio' | 'jogo' | 'modos' | 'loja' | 'album' | 'jardim' | 'desafio' | 'conquistas' | 'estatisticas' | 'configuracoes' | 'ajuda' | 'teste';
 export type Fabrica = (app: App, arg?: unknown) => Tela;
 
 /** De onde a tela de jogo lê e grava: o progresso real ou um ensaio do tutorial. */
@@ -77,6 +78,7 @@ export class App implements Contexto {
     const estilo = this.progresso.usando.flores !== r.p.usando.flores;
     this.progresso = r.p;
     this.cofre.salvar(r.p);
+    document.documentElement.dataset.toldo = r.p.usando.toldos;
     if (estilo) instalarFlores(r.p.usando.flores);
     this.som.ligado = r.p.config.som;
     this.som.vibra = r.p.config.vibracao;
@@ -94,6 +96,11 @@ export class App implements Contexto {
     return this.p().config.menosMovimento || matchMedia('(prefers-reduced-motion: reduce)').matches;
   }
 
+  /** Deixa pronta a próxima partida do modo, enquanto ela lê o cartão de vitória. */
+  adiantarModo(modo: Modo): void {
+    if (modo !== 'desafio') this.oficina.adiantar(proximaPartida(this.p(), modo).pedido);
+  }
+
   /** Deixa pronta a próxima fase da Jornada. */
   adiantarJornada(numero: number, variante = 0): void {
     const p = this.p();
@@ -104,7 +111,7 @@ export class App implements Contexto {
   adiantarImpossivel(): void {
     const p = this.p();
     if (p.nivelImpossivel === 1 || (p.partidas.impossivel && p.partidas.impossivel.situacao !== 'vitoria')) return;
-    this.oficina.adiantar({ semente: sementeImpossivel(p.jogador, p.nivelImpossivel, p.varianteImpossivel), numero: p.nivelImpossivel, gigante: 'impossivel', evitar: p.assinaturas });
+    this.adiantarModo('impossivel');
   }
 
   adiantarJornadaSePreciso(): void {
@@ -122,6 +129,7 @@ export class App implements Contexto {
     this.raiz.replaceChildren(this.tela.el);
     document.body.dataset.tela = nome;
     document.documentElement.classList.toggle('calmo', this.calmo);
+    document.documentElement.dataset.toldo = this.p().usando.toldos;
     this.tela.el.querySelector<HTMLElement>('h1, [data-foco]')?.focus({ preventScroll: true });
     this.marcarHistorico();
   }

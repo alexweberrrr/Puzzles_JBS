@@ -1,9 +1,9 @@
 /** Tela de jogo. O motor já decidiu tudo; aqui só se desenha e se anima. */
-import { ECONOMIA, TEMPO } from '../../config/balanceamento';
+import { ECONOMIA, TEMPO, TRILHAS } from '../../config/balanceamento';
 import * as A from '../../economia/acoes';
-import type { Modo, Partida } from '../../dados/progresso';
+import { ehTrilha, type Modo, type Partida } from '../../dados/progresso';
 import { bloqueios, caminhoDaVan, capacidade, faltamParaAbrir, podeSair } from '../../motor/motor';
-import { NUMERO_DESAFIO, sementeDesafio, sementeImpossivel, sementeJornada, sementeZen } from '../../gerador/gerar';
+import { proximaPartida } from '../../economia/pedido';
 import { voltasAteSaida } from '../../gerador/solucionador';
 import type { Evento } from '../../motor/tipos';
 import { ICONES } from '../arte/icones';
@@ -18,6 +18,7 @@ import { mostrarVitoria } from './vitoria';
 
 export interface ArgJogo { modo: Modo; data?: string; ctx?: Contexto; aoSair?: () => void }
 
+const NOMES = { impossivel: 'Impossível', maratona: 'Maratona', relampago: 'Relâmpago', doca: 'Doca' };
 const LADOS = ['para cima', 'para a direita', 'para baixo', 'para a esquerda'];
 const DX = [0, 1, 0, -1];
 const DY = [-1, 0, 1, 0];
@@ -52,12 +53,13 @@ export function telaJogo(app: App, arg?: unknown): Tela {
   const doca = h('div', { class: 'doca' }, h('div', { class: 'toldo', 'aria-hidden': 'true' }), vagas);
   const patio = h('div', { class: 'patio', role: 'group', 'aria-label': 'Pátio' });
   const area = h('div', { class: 'patio-area' }, patio);
+  const relogio = h('span', { class: 'relogio', role: 'timer' });
   const ajudas = h('div', { class: 'ajudas' });
   const voos = h('div', { class: 'voos', 'aria-hidden': 'true' });
   const el = h('section', { class: `tela jogo modo-${modo}` },
     h('header', { class: 'topo' },
       botao(app, '', () => sairDaTela(), { classe: 'redondo', icone: 'voltar', nome: 'Voltar ao início' }),
-      h('div', { class: 'topo-meio' }, titulo, h('div', { class: 'topo-linha' }, etiqueta, brotos)),
+      h('div', { class: 'topo-meio' }, titulo, h('div', { class: 'topo-linha' }, etiqueta, modo === 'relampago' ? relogio : null, brotos)),
       saldo),
     fila, doca, area, ajudas, voos);
 
@@ -75,19 +77,13 @@ export function telaJogo(app: App, arg?: unknown): Tela {
     }
     if (partida()) return montar();
     const p = ctx.p();
-    const numero = modo === 'jornada' ? p.fase : modo === 'desafio' ? NUMERO_DESAFIO : modo === 'impossivel' ? p.nivelImpossivel : Math.max(4, p.fase - 1);
-    // No zen, sempre o ritmo de respiro da faixa em que ela está.
-    const n = modo === 'zen' ? Math.max(5, Math.floor(numero / 10) * 10 + 5) : numero;
-    // A escolha de dificuldade vale para a Jornada e o zen; os gigantes têm medida própria.
-    const gigante = modo === 'desafio' || modo === 'impossivel' ? modo : undefined;
-    const dificuldade = gigante ? 'normal' : p.config.dificuldade;
-    const semente = modo === 'jornada' ? sementeJornada(p.jogador, numero, p.variante, dificuldade) : modo === 'zen' ? sementeZen(p.jogador, p.zenIndice, dificuldade) : modo === 'impossivel' ? sementeImpossivel(p.jogador, numero, p.varianteImpossivel) : sementeDesafio(data!);
-    const espera = h('div', { class: 'preparando', role: 'status' }, svg(florSvg(1)), gigante ? 'Arrumando um pátio gigante…' : 'Arrumando o pátio…');
+    const { numero, pedido } = proximaPartida(p, modo, data);
+    const espera = h('div', { class: 'preparando', role: 'status' }, svg(florSvg(1)), pedido.gigante ? 'Arrumando um pátio gigante…' : 'Arrumando o pátio…');
     area.append(espera);
     try {
-      const g = await app.oficina.obter({ semente, numero: n, dificuldade, ...(gigante ? { gigante } : {}), evitar: modo === 'desafio' ? [] : p.assinaturas });
+      const g = await app.oficina.obter(pedido);
       if (!viva) return;
-      ctx.aplicar(A.comecarPartida(ctx.p(), modo, g, n, data));
+      ctx.aplicar(A.comecarPartida(ctx.p(), modo, g, numero, data));
       espera.remove();
       montar();
     } catch {
@@ -123,6 +119,42 @@ export function telaJogo(app: App, arg?: unknown): Tela {
     if (modo === 'jornada' && !ctx.ensaio) app.adiantarJornada(x.numero + 1);
     guia = guiar(app, ctx, x, { patio, doca, fila, ajudas, van: (id) => vansEl.get(id) ?? null });
     if (x.situacao !== 'jogando') setTimeout(() => viva && fimDeRodada(), 250);
+    if (x.relogio) ligarRelogio();
+  }
+
+  // ---------------------------------------------------------------- relógio (só no Relâmpago)
+
+  let ponteiro: ReturnType<typeof setInterval> | undefined;
+  function ligarRelogio(): void {
+    clearInterval(ponteiro);
+    let antes = performance.now();
+    let solto = 0;
+    desenharRelogio();
+    ponteiro = setInterval(() => {
+      const agora = performance.now();
+      const passou = agora - antes;
+      antes = agora;
+      // Para fora da tela, na explicação do modo e entre rodadas.
+      if (!viva || document.hidden || document.querySelector('.cartao-novidade') || partida()?.situacao !== 'jogando') return;
+      solto += Math.min(passou, 1000);
+      // Uma jogada que já começou termina antes: a última van vale, mesmo no último instante.
+      if (solto < 1000 || animando) return;
+      ctx.aplicar(A.passarTempo(ctx.p(), solto));
+      solto = 0;
+      desenharRelogio();
+      if (partida()!.situacao !== 'derrota') return;
+      toques.length = 0;
+      while (app.temJanela) app.fecharJanela();
+      sincronizar();
+      fimDeRodada();
+    }, 200);
+  }
+  function desenharRelogio(): void {
+    const r = partida()?.relogio;
+    if (!r) return;
+    const s = Math.ceil(r.resta / 1000);
+    relogio.textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+    relogio.classList.toggle('acabando', s <= 15);
   }
 
   function medir(): void {
@@ -243,7 +275,7 @@ export function telaJogo(app: App, arg?: unknown): Tela {
     ajudas.replaceChildren(
       botao(app, 'Desfazer', () => desfazer(), { icone: 'desfazer', classe: 'ajuda', preco: c('desfazer'), desativado: !jogando || x.historico.length === 0 }),
       botao(app, 'Dica', () => void pedirDica(), { icone: 'dica', classe: 'ajuda', preco: c('dica'), desativado: !jogando || x.dica !== null || procurando }),
-      botao(app, x.vagaExtra ? 'Vaga aberta' : 'Vaga extra', () => vagaExtra(), { icone: 'vaga', classe: 'ajuda', preco: x.vagaExtra ? 'usada' : c('vagaExtra'), desativado: !jogando || x.vagaExtra }),
+      botao(app, x.vagaExtra ? 'Vaga aberta' : 'Vaga extra', () => vagaExtra(), { icone: 'vaga', classe: 'ajuda', preco: modo === 'doca' ? 'não tem' : x.vagaExtra ? 'usada' : c('vagaExtra'), desativado: !jogando || x.vagaExtra || modo === 'doca' }),
       botao(app, 'Recomeçar', () => confirmarRecomeco(), { icone: 'recomecar', classe: 'ajuda', preco: modo === 'zen' || x.repescagem || x.historico.length === 0 ? 'livre' : '1 tentativa', desativado: !jogando || x.historico.length === 0 }));
     saldo.replaceChildren(preco(p.moedas));
     brotos.replaceChildren(...(modo === 'zen' || x.repescagem ? [] : Array.from({ length: Math.max(ECONOMIA.tentativas, x.tentativas) }, (_, i) => svg(ICONES.broto, i < x.tentativas ? 'broto' : 'broto gasto'))));
@@ -264,7 +296,8 @@ export function telaJogo(app: App, arg?: unknown): Tela {
     fila.setAttribute('aria-label', descreverFila(x));
     desenharVagas(x);
     desenharAjudas(x);
-    titulo.textContent = modo === 'jornada' ? `Fase ${x.numero}` : modo === 'zen' ? 'Zen' : modo === 'impossivel' ? `Impossível ${x.numero}` : 'Desafio do dia';
+    desenharRelogio();
+    titulo.textContent = modo === 'jornada' ? `Fase ${x.numero}` : modo === 'zen' ? 'Zen' : modo === 'desafio' ? 'Desafio do dia' : `${NOMES[modo]} ${x.numero}`;
     etiqueta.textContent = modo === 'jornada' ? ({ chefe: 'Especial', respiro: 'Leve', intensa: 'Intensa', tutorial: 'Aprendendo', normal: '' }[x.ritmo] ?? '') : '';
     etiqueta.className = `etiqueta ritmo-${x.ritmo}`;
   }
@@ -554,7 +587,7 @@ export function telaJogo(app: App, arg?: unknown): Tela {
     if (!x || !viva || app.temJanela) return;
     guia?.sair();
     if (x.situacao === 'vitoria') {
-      if (modo === 'impossivel') app.adiantarImpossivel();
+      if (modo === 'impossivel' || ehTrilha(modo)) app.adiantarModo(modo);
       mostrarVitoria(app, x, {
         continuar: () => {
           ctx.aplicar(A.encerrarVitoria(ctx.p(), modo));
@@ -580,16 +613,18 @@ export function telaJogo(app: App, arg?: unknown): Tela {
     const c = (q: keyof typeof ECONOMIA.custo): number => A.custo(modo, q);
     const ajudaVaga = A.vagaExtraAjuda(x);
     const gasta = modo !== 'zen' && !x.repescagem;
+    const semTempo = x.relogio?.resta === 0;
     const cartao = h('div', { class: 'cartao cartao-derrota' },
       h('button', { type: 'button', class: 'espiar', onclick: () => {
         const e = cartao.parentElement!.classList.toggle('espiando');
         cartao.querySelector('.espiar')!.textContent = e ? 'Mostrar opções' : 'Olhar o pátio';
       } }, 'Olhar o pátio'),
-      h('h2', { tabindex: '-1', 'data-foco': true }, x.estado.motivo === 'presas' ? 'Ninguém consegue sair' : 'As vagas lotaram'),
-      h('p', null, x.estado.motivo === 'presas'
+      h('h2', { tabindex: '-1', 'data-foco': true }, semTempo ? 'O tempo acabou' : x.estado.motivo === 'presas' ? 'Ninguém consegue sair' : 'As vagas lotaram'),
+      h('p', null, semTempo ? `Faltavam ${plural(x.estado.fora.filter((f) => !f).length, 'van sair', 'vans saírem')}. Dá para seguir daqui com mais um pouco de tempo.` : x.estado.motivo === 'presas'
         ? 'Só restaram vans trancadas ou presas, e a fila parou.'
         : `Falta uma van ${TINTAS[x.fase.fila[x.estado.pos]!]!.nome} na doca para receber a próxima flor.`),
       h('div', { class: 'coluna opcoes' },
+        semTempo ? botao(app, `Mais ${TRILHAS.relampago.extra} segundos`, () => { if (p.moedas >= c('tempo')) app.fecharJanela(); usar(A.comprarTempo(ctx.p()), app.som.moeda); }, { classe: 'principal', icone: 'relogio', preco: c('tempo') }) :
         botao(app, 'Voltar uma jogada', () => { if (p.moedas >= c('desfazer')) app.fecharJanela(); desfazer(); }, { classe: 'principal', icone: 'desfazer', ...(c('desfazer') ? { preco: c('desfazer') } : {}) }),
         ajudaVaga ? botao(app, 'Abrir uma vaga', () => { if (p.moedas >= c('vagaExtra')) app.fecharJanela(); usar(A.comprarVagaExtra(ctx.p(), modo), app.som.estacionar); }, { classe: 'principal', icone: 'vaga', ...(c('vagaExtra') ? { preco: c('vagaExtra') } : {}) }) : null,
         botao(app, 'Recomeçar', () => { app.fecharJanela(); recomecar(); }, { icone: 'recomecar', preco: gasta ? `1 de ${x.tentativas}` : 'livre', nome: gasta ? `Recomeçar, usa 1 de ${plural(x.tentativas, 'tentativa', 'tentativas')}` : 'Recomeçar' })),
@@ -598,6 +633,7 @@ export function telaJogo(app: App, arg?: unknown): Tela {
   }
 
   function semTentativas(x: Partida): void {
+    if (modo === 'maratona') return fimDaCorrida(x);
     const p = ctx.p();
     const c = ECONOMIA.custo.tentativas;
     const comprar = botao(app, `Mais ${ECONOMIA.tentativas} tentativas`, () => {
@@ -605,7 +641,7 @@ export function telaJogo(app: App, arg?: unknown): Tela {
       app.fecharJanela();
       usar(A.comprarTentativas(ctx.p(), modo), app.som.moeda);
     }, { classe: 'principal', icone: 'broto', preco: c });
-    const outra = modo === 'jornada' || modo === 'impossivel'
+    const outra = modo !== 'desafio' && modo !== 'zen'
       ? botao(app, modo === 'jornada' ? 'Receber outra fase' : 'Receber outro pátio', () => {
         const r = A.trocarFase(ctx.p(), modo);
         if (!r.ok) return;
@@ -615,7 +651,7 @@ export function telaJogo(app: App, arg?: unknown): Tela {
       : botao(app, 'Continuar de graça', () => { app.fecharJanela(); usar(A.continuarDesafio(ctx.p()), app.som.papel); }, { icone: 'folha' });
     const nota = modo === 'jornada'
       ? p.sequencia > 0 ? `A outra fase tem a mesma dificuldade. Sua sequência de ${plural(p.sequencia, 'vitória', 'vitórias')} recomeça.` : 'A outra fase tem a mesma dificuldade.'
-      : modo === 'impossivel' ? 'O outro pátio é do mesmo nível. Você não perde nada.' : `De graça, o prêmio do dia cai para ${ECONOMIA.ganho.desafio * ECONOMIA.ganho.desafioRepescagem} moedas.`;
+      : modo !== 'desafio' ? 'O outro pátio é do mesmo nível. Você não perde nada.' : `De graça, o prêmio do dia cai para ${ECONOMIA.ganho.desafio * ECONOMIA.ganho.desafioRepescagem} moedas.`;
     app.abrirJanela(h('div', { class: 'cartao cartao-derrota' },
       h('h2', { tabindex: '-1', 'data-foco': true }, 'Este pátio deu trabalho'),
       h('p', null, x.modo !== 'desafio' ? 'As tentativas acabaram. Dá para insistir nele ou pegar outro.' : 'As tentativas acabaram, mas o desafio continua aberto.'),
@@ -624,11 +660,29 @@ export function telaJogo(app: App, arg?: unknown): Tela {
       h('p', { class: 'nota' }, 'Você tem ', preco(p.moedas))), { titulo: 'Sem tentativas', fechavel: false, classe: 'baixo' });
   }
 
+  function fimDaCorrida(x: Partida): void {
+    const feitos = x.numero - 1;
+    const recorde = ctx.p().estatisticas.recordeMaratona;
+    app.abrirJanela(h('div', { class: 'cartao cartao-derrota' },
+      h('h2', { tabindex: '-1', 'data-foco': true }, 'Fim da corrida'),
+      h('p', null, feitos === 0 ? 'Desta vez o primeiro pátio segurou você.' : `Você venceu ${plural(feitos, 'pátio', 'pátios')} nesta corrida.`),
+      h('p', { class: 'nota' }, feitos > 0 && feitos === recorde ? 'É o seu melhor resultado até agora.' : `Seu recorde é ${recorde}.`),
+      h('div', { class: 'coluna opcoes' },
+        botao(app, 'Começar outra corrida', () => {
+          const r = A.novaCorrida(ctx.p());
+          if (!r.ok) return;
+          ctx.aplicar(r.p);
+          app.ir('jogo', { modo });
+        }, { classe: 'principal', icone: 'bandeira' }),
+        botao(app, 'Voltar ao início', () => app.ir('inicio')))), { titulo: 'Fim da corrida', fechavel: false, classe: 'baixo' });
+  }
+
   void preparar();
   return {
     el,
     sair() {
       viva = false;
+      clearInterval(ponteiro);
       prazos.forEach(clearTimeout);
       observador.disconnect();
       document.removeEventListener('visibilitychange', aoMudarVisibilidade);
